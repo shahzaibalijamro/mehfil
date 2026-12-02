@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../../../constants/app_colors.dart';
 
 class OtpInputRow extends StatefulWidget {
   final int length;
@@ -22,6 +21,7 @@ class OtpInputRow extends StatefulWidget {
 class _OtpInputRowState extends State<OtpInputRow> {
   late List<TextEditingController> _controllers;
   late List<FocusNode> _focusNodes;
+  late List<FocusNode> _keyboardFocusNodes;
 
   @override
   void initState() {
@@ -34,6 +34,10 @@ class _OtpInputRowState extends State<OtpInputRow> {
       widget.length,
       (_) => FocusNode(),
     );
+    _keyboardFocusNodes = List.generate(
+      widget.length,
+      (_) => FocusNode(),
+    );
   }
 
   @override
@@ -43,6 +47,9 @@ class _OtpInputRowState extends State<OtpInputRow> {
     }
     for (final fn in _focusNodes) {
       fn.dispose();
+    }
+    for (final kfn in _keyboardFocusNodes) {
+      kfn.dispose();
     }
     super.dispose();
   }
@@ -75,6 +82,8 @@ class _OtpInputRowState extends State<OtpInputRow> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: List.generate(widget.length, (index) {
@@ -82,7 +91,7 @@ class _OtpInputRowState extends State<OtpInputRow> {
           width: 44,
           height: 56,
           child: KeyboardListener(
-            focusNode: FocusNode(),
+            focusNode: _keyboardFocusNodes[index],
             onKeyEvent: (event) {
               if (event is KeyDownEvent &&
                   event.logicalKey == LogicalKeyboardKey.backspace &&
@@ -100,7 +109,7 @@ class _OtpInputRowState extends State<OtpInputRow> {
               style: GoogleFonts.poppins(
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
-                color: AppColors.textDark,
+                color: theme.colorScheme.onSurface,
               ),
               inputFormatters: [
                 FilteringTextInputFormatter.digitsOnly,
@@ -108,19 +117,17 @@ class _OtpInputRowState extends State<OtpInputRow> {
               decoration: InputDecoration(
                 counterText: '',
                 contentPadding: EdgeInsets.zero,
-                filled: true,
-                fillColor: AppColors.inputFill,
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(
-                    color: AppColors.inputBorder,
+                  borderSide: BorderSide(
+                    color: theme.colorScheme.outline,
                     width: 1.2,
                   ),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(
-                    color: AppColors.inputBorderFocused,
+                  borderSide: BorderSide(
+                    color: theme.colorScheme.primary,
                     width: 1.6,
                   ),
                 ),

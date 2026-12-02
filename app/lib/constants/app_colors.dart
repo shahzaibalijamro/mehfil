@@ -3,20 +3,23 @@ import 'package:flutter/material.dart';
 class AppColors {
   AppColors._();
 
+  static const Color yellow = Color(0xFFE7B65C);
+
   // Primary palette
   static const Color primary = Color(0xFF6A249D);
-  static const Color primaryDark = Color(0xFF561A83);
+  static const Color primaryDark = Color(0xFF3B1457);
   static const Color primaryLight = Color(0xFF8531C2);
 
   // Backgrounds
   static const Color headerBackground = Color(0xFF2D0F4E);
-  static const Color headerCircle = Color(0xFF502257);
+  static const Color headerCircle = Color(0xE7B65C38);
   static const Color scaffoldBackground = Color(0xFFF7F4FA);
   static const Color cardBackground = Color(0xFFFFFFFF);
 
   // Badge
-  static const Color badgeBackground = Color(0x33FFFFFF);
+  static const Color badgeBackground = Color(0x18FFFFFF);
   static const Color badgeText = Color(0xFFFFFFFF);
+  static const Color badgeSubtitle = Color(0xFFDCC9EC);
 
   // Text
   static const Color textWhite = Color(0xFFFFFFFF);

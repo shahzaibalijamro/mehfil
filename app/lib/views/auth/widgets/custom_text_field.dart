@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../../../constants/app_colors.dart';
+import '../../../theme/app_theme.dart';
 
 class CustomTextField extends StatefulWidget {
   final String label;
@@ -8,6 +8,12 @@ class CustomTextField extends StatefulWidget {
   final bool isPassword;
   final TextInputType keyboardType;
   final TextEditingController? controller;
+  final TextInputAction? textInputAction;
+  final IconData? prefixIcon;
+  final Widget? suffixIcon;
+  final bool readOnly;
+  final VoidCallback? onTap;
+  final String? Function(String?)? validator;
 
   const CustomTextField({
     super.key,
@@ -16,6 +22,12 @@ class CustomTextField extends StatefulWidget {
     this.isPassword = false,
     this.keyboardType = TextInputType.text,
     this.controller,
+    this.textInputAction,
+    this.prefixIcon,
+    this.suffixIcon,
+    this.readOnly = false,
+    this.onTap,
+    this.validator,
   });
 
   @override
@@ -24,6 +36,7 @@ class CustomTextField extends StatefulWidget {
 
 class _CustomTextFieldState extends State<CustomTextField> {
   late bool _obscureText;
+  final focusNode = FocusNode();
 
   @override
   void initState() {
@@ -32,7 +45,16 @@ class _CustomTextFieldState extends State<CustomTextField> {
   }
 
   @override
+  void dispose() {
+    focusNode.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final customColors = context.customColors;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -40,57 +62,45 @@ class _CustomTextFieldState extends State<CustomTextField> {
         Text(
           widget.label,
           style: GoogleFonts.poppins(
-            color: AppColors.textDark,
+            color: theme.colorScheme.onSurface,
             fontSize: 13.5,
             fontWeight: FontWeight.w600,
           ),
         ),
         const SizedBox(height: 7),
 
-        // Text Field Container
-        TextField(
+        // Text Field Container (inherits InputDecorationTheme from ThemeData)
+        TextFormField(
           controller: widget.controller,
           obscureText: _obscureText,
+          textInputAction: widget.textInputAction,
+          focusNode: focusNode,
+          readOnly: widget.readOnly,
+          onTap: widget.onTap,
+          validator: widget.validator,
+          onTapOutside: (event) => focusNode.unfocus(),
           keyboardType: widget.keyboardType,
           style: GoogleFonts.poppins(
-            color: AppColors.textDark,
+            color: theme.colorScheme.onSurface,
             fontSize: 14.5,
             fontWeight: FontWeight.w500,
           ),
           decoration: InputDecoration(
             hintText: widget.hint,
-            hintStyle: GoogleFonts.poppins(
-              color: AppColors.textPlaceholder,
-              fontSize: 14,
-              fontWeight: FontWeight.w400,
-            ),
-            filled: true,
-            fillColor: AppColors.inputFill,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 14,
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
-              borderSide: const BorderSide(
-                color: AppColors.inputBorder,
-                width: 1.2,
-              ),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
-              borderSide: const BorderSide(
-                color: AppColors.inputBorderFocused,
-                width: 1.5,
-              ),
-            ),
+            prefixIcon: widget.prefixIcon == null
+                ? null
+                : Icon(
+                    widget.prefixIcon,
+                    color: customColors.textPlaceholder,
+                    size: 20,
+                  ),
             suffixIcon: widget.isPassword
                 ? IconButton(
                     icon: Icon(
                       _obscureText
                           ? Icons.visibility_outlined
                           : Icons.visibility_off_outlined,
-                      color: AppColors.textPlaceholder,
+                      color: customColors.textPlaceholder,
                       size: 20,
                     ),
                     onPressed: () {
@@ -99,7 +109,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
                       });
                     },
                   )
-                : null,
+                : widget.suffixIcon,
           ),
         ),
       ],
