@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../constants/app_endpoints.dart';
 import '../../theme/app_theme.dart';
+import 'widgets/auth_card.dart';
 import 'widgets/auth_scaffold.dart';
 import 'widgets/custom_button.dart';
 import 'widgets/custom_text_field.dart';
@@ -37,85 +38,87 @@ class _HostLoginViewState extends State<HostLoginView> {
       badgeText: 'HOST PANEL',
       subtitle: 'Plan and manage your events.',
       title: 'Log in',
-      headerHeight: 150,
-      cardContent: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          CustomTextField(
-            label: 'Email',
-            hint: 'name@email.com',
-            keyboardType: TextInputType.emailAddress,
-            textInputAction: TextInputAction.next,
-            controller: _emailController,
-          ),
-          const SizedBox(height: 16),
-          CustomTextField(
-            label: 'Password',
-            hint: '••••••••',
-            isPassword: true,
-            textInputAction: TextInputAction.next,
-            controller: _passwordController,
-          ),
-          const SizedBox(height: 8),
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton(
-              onPressed: () {
-                Get.snackbar(
-                  'Password Reset',
-                  'Password reset instructions sent to your email.',
-                  snackPosition: SnackPosition.BOTTOM,
-                  backgroundColor: theme.colorScheme.secondary,
-                  colorText: Colors.white,
-                  margin: const EdgeInsets.all(16),
-                );
-              },
-              style: TextButton.styleFrom(
-                padding: EdgeInsets.zero,
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-              child: Text(
-                'Forgot password?',
-                style: GoogleFonts.poppins(
-                  color: theme.colorScheme.primary,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  decoration: TextDecoration.underline,
-                  decorationColor: theme.colorScheme.primary,
+      body: AuthCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            CustomTextField(
+              label: 'Email',
+              hint: 'name@email.com',
+              keyboardType: TextInputType.emailAddress,
+              textInputAction: TextInputAction.next,
+              controller: _emailController,
+            ),
+            const SizedBox(height: 16),
+            CustomTextField(
+              label: 'Password',
+              hint: '••••••••',
+              isPassword: true,
+              textInputAction: TextInputAction.next,
+              controller: _passwordController,
+            ),
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: () {
+                  Get.snackbar(
+                    'Password Reset',
+                    'Password reset instructions sent to your email.',
+                    snackPosition: SnackPosition.BOTTOM,
+                    backgroundColor: theme.colorScheme.secondary,
+                    colorText: Colors.white,
+                    margin: const EdgeInsets.all(16),
+                  );
+                },
+                style: TextButton.styleFrom(
+                  padding: EdgeInsets.zero,
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: Text(
+                  'Forgot password?',
+                  style: GoogleFonts.poppins(
+                    color: theme.colorScheme.primary,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    decoration: TextDecoration.underline,
+                    decorationColor: theme.colorScheme.primary,
+                  ),
                 ),
               ),
             ),
-          ),
-          const SizedBox(height: 20),
-          CustomButton(
-            text: 'Log in',
-            onPressed: () {
-              Get.snackbar(
-                'Host Logged In',
-                'Welcome back to Host Panel!',
-                snackPosition: SnackPosition.BOTTOM,
-                backgroundColor: theme.colorScheme.primary,
-                colorText: Colors.white,
-                margin: const EdgeInsets.all(16),
-                duration: const Duration(seconds: 2),
-              );
-              Future.delayed(const Duration(milliseconds: 600), () {
-                Get.offAllNamed(
-                  AppEndpoints.mainScreen,
-                  arguments: UserRole.host,
+            const SizedBox(height: 8),
+
+            CustomButton(
+              text: 'Log in',
+              onPressed: () {
+                Get.snackbar(
+                  'Host Logged In',
+                  'Welcome back to Host Panel!',
+                  snackPosition: SnackPosition.BOTTOM,
+                  backgroundColor: theme.colorScheme.primary,
+                  colorText: Colors.white,
+                  margin: const EdgeInsets.all(16),
+                  duration: const Duration(seconds: 2),
                 );
-              });
-            },
-          ),
-          const SizedBox(height: 16),
-          RoleSwitchButton(
-            text: 'Switch to Guest Signin',
-            onPressed: () {
-              Get.toNamed(AppEndpoints.guestSignin);
-            },
-          ),
-        ],
+                Future.delayed(const Duration(milliseconds: 600), () {
+                  Get.offAllNamed(
+                    AppEndpoints.mainScreen,
+                    arguments: UserRole.host,
+                  );
+                });
+              },
+            ),
+            const SizedBox(height: 8),
+            RoleSwitchButton(
+              text: 'Switch to Guest Signin',
+              onPressed: () {
+                Get.toNamed(AppEndpoints.guestSignin);
+              },
+            ),
+          ],
+        ),
       ),
       footerContent: Row(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -126,6 +129,7 @@ class _HostLoginViewState extends State<HostLoginView> {
               color: customColors.textMuted,
               fontSize: 14,
               fontWeight: FontWeight.w500,
+              height: 1,
             ),
           ),
           GestureDetector(
@@ -137,6 +141,7 @@ class _HostLoginViewState extends State<HostLoginView> {
               style: GoogleFonts.poppins(
                 color: theme.colorScheme.primary,
                 fontSize: 14,
+                height: 1,
                 fontWeight: FontWeight.w700,
                 decoration: TextDecoration.underline,
                 decorationColor: theme.colorScheme.primary,

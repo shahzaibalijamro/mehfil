@@ -66,7 +66,11 @@ class AppCustomColors extends ThemeExtension<AppCustomColors> {
   AppCustomColors lerp(ThemeExtension<AppCustomColors>? other, double t) {
     if (other is! AppCustomColors) return this;
     return AppCustomColors(
-      headerBackground: Color.lerp(headerBackground, other.headerBackground, t)!,
+      headerBackground: Color.lerp(
+        headerBackground,
+        other.headerBackground,
+        t,
+      )!,
       headerCircle: Color.lerp(headerCircle, other.headerCircle, t)!,
       cardBackground: Color.lerp(cardBackground, other.cardBackground, t)!,
       cardShadow: Color.lerp(cardShadow, other.cardShadow, t)!,
@@ -75,9 +79,17 @@ class AppCustomColors extends ThemeExtension<AppCustomColors> {
       textMuted: Color.lerp(textMuted, other.textMuted, t)!,
       textPlaceholder: Color.lerp(textPlaceholder, other.textPlaceholder, t)!,
       inputBorder: Color.lerp(inputBorder, other.inputBorder, t)!,
-      inputBorderFocused: Color.lerp(inputBorderFocused, other.inputBorderFocused, t)!,
+      inputBorderFocused: Color.lerp(
+        inputBorderFocused,
+        other.inputBorderFocused,
+        t,
+      )!,
       inputFill: Color.lerp(inputFill, other.inputFill, t)!,
-      roleSwitchBackground: Color.lerp(roleSwitchBackground, other.roleSwitchBackground, t)!,
+      roleSwitchBackground: Color.lerp(
+        roleSwitchBackground,
+        other.roleSwitchBackground,
+        t,
+      )!,
     );
   }
 
@@ -97,7 +109,7 @@ class AppCustomColors extends ThemeExtension<AppCustomColors> {
   );
 
   static const dark = AppCustomColors(
-    headerBackground: Color(0xFF0E0717),
+    headerBackground: Color(0xFF3B1457),
     headerCircle: Color(0xFF1D0F2E),
     cardBackground: Color(0xFF1E132D),
     cardShadow: Color(0x33000000),
@@ -151,13 +163,30 @@ class AppTheme {
         outlineVariant: lightPrimary,
       ),
       textTheme: baseTextTheme.copyWith(
-        displayLarge: baseTextTheme.displayLarge?.copyWith(color: const Color(0xFF201C26), fontWeight: FontWeight.bold),
-        titleLarge: baseTextTheme.titleLarge?.copyWith(color: const Color(0xFF201C26), fontWeight: FontWeight.w700),
-        titleMedium: baseTextTheme.titleMedium?.copyWith(color: const Color(0xFF201C26), fontWeight: FontWeight.w600),
-        bodyLarge: baseTextTheme.bodyLarge?.copyWith(color: const Color(0xFF201C26)),
-        bodyMedium: baseTextTheme.bodyMedium?.copyWith(color: const Color(0xFF201C26)),
-        bodySmall: baseTextTheme.bodySmall?.copyWith(color: const Color(0xFF605A6D)),
-        labelLarge: baseTextTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+        displayLarge: baseTextTheme.displayLarge?.copyWith(
+          color: const Color(0xFF201C26),
+          fontWeight: FontWeight.bold,
+        ),
+        titleLarge: baseTextTheme.titleLarge?.copyWith(
+          color: const Color(0xFF201C26),
+          fontWeight: FontWeight.w700,
+        ),
+        titleMedium: baseTextTheme.titleMedium?.copyWith(
+          color: const Color(0xFF201C26),
+          fontWeight: FontWeight.w600,
+        ),
+        bodyLarge: baseTextTheme.bodyLarge?.copyWith(
+          color: const Color(0xFF201C26),
+        ),
+        bodyMedium: baseTextTheme.bodyMedium?.copyWith(
+          color: const Color(0xFF201C26),
+        ),
+        bodySmall: baseTextTheme.bodySmall?.copyWith(
+          color: const Color(0xFF605A6D),
+        ),
+        labelLarge: baseTextTheme.labelLarge?.copyWith(
+          fontWeight: FontWeight.w700,
+        ),
       ),
       cardTheme: const CardThemeData(
         color: Colors.white,
@@ -204,28 +233,22 @@ class AppTheme {
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(
-            color: Color(0xFFE0D8E8),
-            width: 1.2,
-          ),
+          borderSide: const BorderSide(color: Color(0xFFE0D8E8), width: 1.2),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(
-            color: lightPrimary,
-            width: 1.5,
-          ),
+          borderSide: const BorderSide(color: lightPrimary, width: 1.5),
         ),
       ),
-      extensions: const <ThemeExtension<dynamic>>[
-        AppCustomColors.light,
-      ],
+      extensions: const <ThemeExtension<dynamic>>[AppCustomColors.light],
     );
   }
 
   // DARK THEME
   static ThemeData get darkTheme {
-    final baseTextTheme = GoogleFonts.poppinsTextTheme(ThemeData.dark().textTheme);
+    final baseTextTheme = GoogleFonts.poppinsTextTheme(
+      ThemeData.dark().textTheme,
+    );
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
@@ -248,13 +271,30 @@ class AppTheme {
         outlineVariant: darkPrimary,
       ),
       textTheme: baseTextTheme.copyWith(
-        displayLarge: baseTextTheme.displayLarge?.copyWith(color: const Color(0xFFF1EBF7), fontWeight: FontWeight.bold),
-        titleLarge: baseTextTheme.titleLarge?.copyWith(color: const Color(0xFFF1EBF7), fontWeight: FontWeight.w700),
-        titleMedium: baseTextTheme.titleMedium?.copyWith(color: const Color(0xFFF1EBF7), fontWeight: FontWeight.w600),
-        bodyLarge: baseTextTheme.bodyLarge?.copyWith(color: const Color(0xFFF1EBF7)),
-        bodyMedium: baseTextTheme.bodyMedium?.copyWith(color: const Color(0xFFF1EBF7)),
-        bodySmall: baseTextTheme.bodySmall?.copyWith(color: const Color(0xFFAFA5BE)),
-        labelLarge: baseTextTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+        displayLarge: baseTextTheme.displayLarge?.copyWith(
+          color: const Color(0xFFF1EBF7),
+          fontWeight: FontWeight.bold,
+        ),
+        titleLarge: baseTextTheme.titleLarge?.copyWith(
+          color: const Color(0xFFF1EBF7),
+          fontWeight: FontWeight.w700,
+        ),
+        titleMedium: baseTextTheme.titleMedium?.copyWith(
+          color: const Color(0xFFF1EBF7),
+          fontWeight: FontWeight.w600,
+        ),
+        bodyLarge: baseTextTheme.bodyLarge?.copyWith(
+          color: const Color(0xFFF1EBF7),
+        ),
+        bodyMedium: baseTextTheme.bodyMedium?.copyWith(
+          color: const Color(0xFFF1EBF7),
+        ),
+        bodySmall: baseTextTheme.bodySmall?.copyWith(
+          color: const Color(0xFFAFA5BE),
+        ),
+        labelLarge: baseTextTheme.labelLarge?.copyWith(
+          fontWeight: FontWeight.w700,
+        ),
       ),
       cardTheme: const CardThemeData(
         color: Color(0xFF1E132D),
@@ -301,22 +341,14 @@ class AppTheme {
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(
-            color: Color(0xFF3B2857),
-            width: 1.2,
-          ),
+          borderSide: const BorderSide(color: Color(0xFF3B2857), width: 1.2),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(
-            color: darkPrimary,
-            width: 1.5,
-          ),
+          borderSide: const BorderSide(color: darkPrimary, width: 1.5),
         ),
       ),
-      extensions: const <ThemeExtension<dynamic>>[
-        AppCustomColors.dark,
-      ],
+      extensions: const <ThemeExtension<dynamic>>[AppCustomColors.dark],
     );
   }
 }

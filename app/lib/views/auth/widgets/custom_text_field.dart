@@ -9,6 +9,11 @@ class CustomTextField extends StatefulWidget {
   final TextInputType keyboardType;
   final TextEditingController? controller;
   final TextInputAction? textInputAction;
+  final IconData? prefixIcon;
+  final Widget? suffixIcon;
+  final bool readOnly;
+  final VoidCallback? onTap;
+  final String? Function(String?)? validator;
 
   const CustomTextField({
     super.key,
@@ -18,6 +23,11 @@ class CustomTextField extends StatefulWidget {
     this.keyboardType = TextInputType.text,
     this.controller,
     this.textInputAction,
+    this.prefixIcon,
+    this.suffixIcon,
+    this.readOnly = false,
+    this.onTap,
+    this.validator,
   });
 
   @override
@@ -32,6 +42,12 @@ class _CustomTextFieldState extends State<CustomTextField> {
   void initState() {
     super.initState();
     _obscureText = widget.isPassword;
+  }
+
+  @override
+  void dispose() {
+    focusNode.dispose();
+    super.dispose();
   }
 
   @override
@@ -54,11 +70,14 @@ class _CustomTextFieldState extends State<CustomTextField> {
         const SizedBox(height: 7),
 
         // Text Field Container (inherits InputDecorationTheme from ThemeData)
-        TextField(
+        TextFormField(
           controller: widget.controller,
           obscureText: _obscureText,
           textInputAction: widget.textInputAction,
           focusNode: focusNode,
+          readOnly: widget.readOnly,
+          onTap: widget.onTap,
+          validator: widget.validator,
           onTapOutside: (event) => focusNode.unfocus(),
           keyboardType: widget.keyboardType,
           style: GoogleFonts.poppins(
@@ -68,6 +87,13 @@ class _CustomTextFieldState extends State<CustomTextField> {
           ),
           decoration: InputDecoration(
             hintText: widget.hint,
+            prefixIcon: widget.prefixIcon == null
+                ? null
+                : Icon(
+                    widget.prefixIcon,
+                    color: customColors.textPlaceholder,
+                    size: 20,
+                  ),
             suffixIcon: widget.isPassword
                 ? IconButton(
                     icon: Icon(
@@ -83,7 +109,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
                       });
                     },
                   )
-                : null,
+                : widget.suffixIcon,
           ),
         ),
       ],

@@ -5,6 +5,8 @@ class CustomButton extends StatelessWidget {
   final VoidCallback onPressed;
   final bool isOutlined;
   final double height;
+  final Color? backgroundColor;
+  final Color? foregroundColor;
 
   const CustomButton({
     super.key,
@@ -12,12 +14,16 @@ class CustomButton extends StatelessWidget {
     required this.onPressed,
     this.isOutlined = false,
     this.height = 52,
+    this.backgroundColor,
+    this.foregroundColor,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final primaryColor = theme.colorScheme.primary;
+    final primaryColor = backgroundColor ?? theme.colorScheme.primary;
+    final textColor =
+        foregroundColor ?? (isOutlined ? primaryColor : Colors.white);
 
     return SizedBox(
       width: double.infinity,
@@ -26,7 +32,7 @@ class CustomButton extends StatelessWidget {
         onPressed: onPressed,
         style: ElevatedButton.styleFrom(
           backgroundColor: isOutlined ? Colors.transparent : primaryColor,
-          foregroundColor: isOutlined ? primaryColor : Colors.white,
+          foregroundColor: textColor,
           elevation: 0,
           shadowColor: Colors.transparent,
           shape: RoundedRectangleBorder(
@@ -41,7 +47,7 @@ class CustomButton extends StatelessWidget {
           style: theme.textTheme.labelLarge?.copyWith(
             fontSize: 16,
             fontWeight: FontWeight.w700,
-            color: isOutlined ? primaryColor : Colors.white,
+            color: textColor,
           ),
         ),
       ),

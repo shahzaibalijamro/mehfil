@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../constants/app_endpoints.dart';
 import '../../theme/app_theme.dart';
+import 'widgets/auth_card.dart';
 import 'widgets/auth_scaffold.dart';
 import 'widgets/custom_button.dart';
 import 'widgets/custom_text_field.dart';
@@ -40,10 +41,10 @@ class _HostSignupViewState extends State<HostSignupView> {
       badgeText: 'HOST PANEL',
       subtitle: 'Plan and manage your events.',
       title: 'Create account',
-      headerHeight: 150,
-      cardContent: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+      body: AuthCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
           CustomTextField(
             label: 'Full name',
             hint: 'Your full name',
@@ -75,7 +76,7 @@ class _HostSignupViewState extends State<HostSignupView> {
             textInputAction: TextInputAction.done,
             controller: _confirmPasswordController,
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 16),
           CustomButton(
             text: 'Sign up',
             onPressed: () {
@@ -83,6 +84,7 @@ class _HostSignupViewState extends State<HostSignupView> {
             },
           ),
         ],
+      ),
       ),
       footerContent: Row(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -93,6 +95,7 @@ class _HostSignupViewState extends State<HostSignupView> {
               color: customColors.textMuted,
               fontSize: 14,
               fontWeight: FontWeight.w500,
+              height: 1,
             ),
           ),
           GestureDetector(
@@ -107,6 +110,7 @@ class _HostSignupViewState extends State<HostSignupView> {
                 fontWeight: FontWeight.w700,
                 decoration: TextDecoration.underline,
                 decorationColor: theme.colorScheme.primary,
+                height: 1,
               ),
             ),
           ),

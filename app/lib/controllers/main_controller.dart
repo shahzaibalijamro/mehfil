@@ -5,11 +5,9 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:app/views/host/home/home_screen.dart';
 import 'package:app/views/host/guest-book/guest_book_screen.dart';
 import 'package:app/views/host/invitation/invitation_screen.dart';
-import 'package:app/views/host/registry/registry_screen.dart';
-import 'package:app/views/host/settings/settings_screen.dart';
+import 'package:app/views/settings/settings_screen.dart';
 import 'package:app/views/guest/home/home_screen.dart';
 import 'package:app/views/guest/registry/registry_screen.dart';
-import 'package:app/views/guest/settings/settings_screen.dart';
 
 class NavigationTab {
   final Widget screen;
@@ -60,14 +58,7 @@ class MainController extends GetxController {
       ),
     ),
     NavigationTab(
-      screen: HostRegistryScreen(),
-      barItem: BottomNavigationBarItem(
-        icon: Icon(PhosphorIconsBold.gift),
-        label: 'Registry',
-      ),
-    ),
-    NavigationTab(
-      screen: HostSettingsScreen(),
+      screen: SettingsScreen(role: UserRole.host),
       barItem: BottomNavigationBarItem(
         icon: Icon(PhosphorIconsBold.wrench),
         label: 'Settings',
@@ -91,7 +82,7 @@ class MainController extends GetxController {
       ),
     ),
     NavigationTab(
-      screen: GuestSettingsPage(),
+      screen: SettingsScreen(role: UserRole.guest),
       barItem: BottomNavigationBarItem(
         icon: Icon(PhosphorIconsBold.wrench),
         label: 'Settings',

@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../constants/app_endpoints.dart';
 import '../../theme/app_theme.dart';
+import 'widgets/auth_card.dart';
 import 'widgets/auth_scaffold.dart';
 import 'widgets/custom_button.dart';
 import 'widgets/custom_text_field.dart';
@@ -31,16 +32,15 @@ class _GuestSigninViewState extends State<GuestSigninView> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final customColors = context.customColors;
 
     return AuthScaffold(
       badgeText: 'GUEST PANEL',
       subtitle: 'Join and experience events.',
       title: 'Guest signin',
-      headerHeight: 150,
-      cardContent: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+      body: AuthCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
           CustomTextField(
             label: 'Email',
             hint: 'name@email.com',
@@ -87,7 +87,7 @@ class _GuestSigninViewState extends State<GuestSigninView> {
               ),
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 8),
           CustomButton(
             text: 'Sign in',
             onPressed: () {
@@ -107,7 +107,7 @@ class _GuestSigninViewState extends State<GuestSigninView> {
               });
             },
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 8),
           RoleSwitchButton(
             text: 'Switch to Host Login',
             onPressed: () {
@@ -116,33 +116,6 @@ class _GuestSigninViewState extends State<GuestSigninView> {
           ),
         ],
       ),
-      footerContent: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(
-            "Don't have an account? ",
-            style: GoogleFonts.poppins(
-              color: customColors.textMuted,
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-          GestureDetector(
-            onTap: () {
-              Get.toNamed(AppEndpoints.hostSignup);
-            },
-            child: Text(
-              'Sign up',
-              style: GoogleFonts.poppins(
-                color: theme.colorScheme.primary,
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                decoration: TextDecoration.underline,
-                decorationColor: theme.colorScheme.primary,
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }

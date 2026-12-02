@@ -2,6 +2,8 @@ import 'package:app/views/main_screen.dart';
 import 'package:get/get.dart';
 
 import 'app_endpoints.dart';
+import 'user_roles.dart';
+import '../views/auth/welcome_view.dart';
 import '../views/auth/host_login_view.dart';
 import '../views/auth/host_signup_view.dart';
 import '../views/auth/host_otp_view.dart';
@@ -14,7 +16,15 @@ import '../views/host/invitation/invitation_editor_view.dart';
 import '../views/host/invitation/invitation_edit_text_view.dart';
 import '../views/host/invitation/invitation_style_view.dart';
 import '../views/host/invitation/invitation_send_view.dart';
+import '../views/settings/profile/profile_edit_screen.dart';
+import '../views/settings/notifications/notification_settings_screen.dart';
+import '../views/settings/password/change_password_screen.dart';
 import '../splash_screen.dart';
+
+UserRole _roleArgument() {
+  final arguments = Get.arguments;
+  return arguments is UserRole ? arguments : UserRole.guest;
+}
 
 class AppPages {
   AppPages._();
@@ -26,6 +36,11 @@ class AppPages {
     GetPage(
       name: AppEndpoints.splashScreen,
       page: () => const SplashScreen(),
+      transition: Transition.fadeIn,
+    ),
+    GetPage(
+      name: AppEndpoints.welcome,
+      page: () => const WelcomeView(),
       transition: Transition.fadeIn,
     ),
     GetPage(
@@ -64,6 +79,22 @@ class AppPages {
       transition: Transition.rightToLeft,
     ),
     GetPage(name: AppEndpoints.mainScreen, page: () => MainScreen()),
+
+    GetPage(
+      name: AppEndpoints.settingsProfile,
+      page: () => ProfileEditScreen(role: _roleArgument()),
+      transition: Transition.rightToLeft,
+    ),
+    GetPage(
+      name: AppEndpoints.settingsNotifications,
+      page: () => NotificationSettingsScreen(role: _roleArgument()),
+      transition: Transition.rightToLeft,
+    ),
+    GetPage(
+      name: AppEndpoints.settingsPassword,
+      page: () => ChangePasswordScreen(role: _roleArgument()),
+      transition: Transition.rightToLeft,
+    ),
 
     GetPage(
       name: AppEndpoints.invitationPreview,
