@@ -102,9 +102,9 @@ class TimelineCard extends StatelessWidget {
                           ),
                           children: [
                             TileLayer(
-                              urlTemplate:
-                                  'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                              userAgentPackageName: 'com.example.app',
+                              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                              userAgentPackageName:
+                                  'com.shahzaibalijamro.mehfil',
                               maxNativeZoom: 19,
                             ),
                             MarkerLayer(
@@ -653,7 +653,9 @@ class _FullScreenPhotoViewerState extends State<_FullScreenPhotoViewer> {
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
-          _photos.isEmpty ? 'Photo' : '${_currentIndex + 1} / ${_photos.length}',
+          _photos.isEmpty
+              ? 'Photo'
+              : '${_currentIndex + 1} / ${_photos.length}',
           style: GoogleFonts.poppins(
             color: Colors.white,
             fontSize: 15,

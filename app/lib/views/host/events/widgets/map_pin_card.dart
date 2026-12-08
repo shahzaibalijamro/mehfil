@@ -130,9 +130,8 @@ class _MapPreviewState extends State<_MapPreview>
               ),
               children: [
                 TileLayer(
-                  urlTemplate:
-                      'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                  userAgentPackageName: 'com.example.app',
+                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                  userAgentPackageName: 'com.shahzaibalijamro.mehfil',
                   maxNativeZoom: 19,
                 ),
                 MarkerLayer(
@@ -206,10 +205,7 @@ class _MapPreviewState extends State<_MapPreview>
               ),
               child: Text(
                 '© OpenStreetMap',
-                style: GoogleFonts.poppins(
-                  color: Colors.white,
-                  fontSize: 8.5,
-                ),
+                style: GoogleFonts.poppins(color: Colors.white, fontSize: 8.5),
               ),
             ),
           ),

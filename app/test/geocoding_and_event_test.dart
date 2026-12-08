@@ -11,51 +11,57 @@ import 'package:latlong2/latlong.dart';
 
 void main() {
   group('GeocodingService', () {
-    test('reverse extracts top-level POI name + locality and caches by 4 decimals', () async {
-      int callCount = 0;
-      final client = MockClient((request) async {
-        callCount++;
-        expect(request.url.host, 'nominatim.openstreetmap.org');
-        expect(request.url.path, '/reverse');
-        expect(request.headers['User-Agent'], 'MehfilApp/1.0 (com.example.app)');
-        return http.Response(
-          jsonEncode({
-            'name': 'Pearl Continental Hotel',
-            'display_name':
-                'Pearl Continental Hotel, Club Road, Civil Lines, Karachi, Pakistan',
-            'address': {
-              'road': 'Club Road',
-              'suburb': 'Civil Lines',
-              'city': 'Karachi',
-            },
-          }),
-          200,
+    test(
+      'reverse extracts top-level POI name + locality and caches by 4 decimals',
+      () async {
+        int callCount = 0;
+        final client = MockClient((request) async {
+          callCount++;
+          expect(request.url.host, 'nominatim.openstreetmap.org');
+          expect(request.url.path, '/reverse');
+          expect(
+            request.headers['User-Agent'],
+            'MehfilApp/1.0 (com.shahzaibalijamro.mehfil)',
+          );
+          return http.Response(
+            jsonEncode({
+              'name': 'Pearl Continental Hotel',
+              'display_name': 'Pearl Continental Hotel, Club Road, Civil Lines, Karachi, Pakistan',
+              'address': {
+                'road': 'Club Road',
+                'suburb': 'Civil Lines',
+                'city': 'Karachi',
+              },
+            }),
+            200,
+          );
+        });
+
+        final service = GeocodingService(client: client);
+        addTearDown(service.dispose);
+
+        final first = await service.reverse(const LatLng(24.84821, 67.02451));
+        expect(first, isNotNull);
+        expect(first!.shortName, 'Pearl Continental Hotel, Civil Lines');
+        expect(
+          first.fullAddress,
+          'Pearl Continental Hotel, Club Road, Civil Lines, Karachi, Pakistan',
         );
-      });
+        expect(callCount, 1);
 
-      final service = GeocodingService(client: client);
-      addTearDown(service.dispose);
-
-      final first = await service.reverse(const LatLng(24.84821, 67.02451));
-      expect(first, isNotNull);
-      expect(first!.shortName, 'Pearl Continental Hotel, Civil Lines');
-      expect(
-        first.fullAddress,
-        'Pearl Continental Hotel, Club Road, Civil Lines, Karachi, Pakistan',
-      );
-      expect(callCount, 1);
-
-      // Rounds to 4 decimals -> same cache key, no second HTTP call.
-      final second = await service.reverse(const LatLng(24.84824, 67.02454));
-      expect(second?.shortName, first.shortName);
-      expect(callCount, 1);
-    });
+        // Rounds to 4 decimals -> same cache key, no second HTTP call.
+        final second = await service.reverse(const LatLng(24.84824, 67.02454));
+        expect(second?.shortName, first.shortName);
+        expect(callCount, 1);
+      },
+    );
 
     test('reverse falls back to first 3 display_name segments when address is absent', () async {
       final client = MockClient((_) async {
         return http.Response(
           jsonEncode({
-            'display_name': 'Clifton Block 2, Clifton, Karachi, Sindh, Pakistan',
+            'display_name':
+                'Clifton Block 2, Clifton, Karachi, Sindh, Pakistan',
           }),
           200,
         );
@@ -91,11 +97,7 @@ void main() {
               'lon': '67.0329',
               'display_name': 'Frere Hall, Fatima Jinnah Road, Karachi',
             },
-            {
-              'lat': 'invalid',
-              'lon': '67.0',
-              'display_name': 'Ignored',
-            },
+            {'lat': 'invalid', 'lon': '67.0', 'display_name': 'Ignored'},
           ]),
           200,
         );
@@ -109,7 +111,10 @@ void main() {
 
       final results = await service.search('Frere Hall');
       expect(results, hasLength(1));
-      expect(results.first.displayName, 'Frere Hall, Fatima Jinnah Road, Karachi');
+      expect(
+        results.first.displayName,
+        'Frere Hall, Fatima Jinnah Road, Karachi',
+      );
       expect(results.first.point.latitude, closeTo(24.8473, 0.0001));
       expect(results.first.point.longitude, closeTo(67.0329, 0.0001));
       expect(callCount, 1);

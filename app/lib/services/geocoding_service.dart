@@ -17,10 +17,7 @@ class PlaceSearchResult {
   final String displayName;
   final LatLng point;
 
-  const PlaceSearchResult({
-    required this.displayName,
-    required this.point,
-  });
+  const PlaceSearchResult({required this.displayName, required this.point});
 }
 
 /// Thin client for the public Nominatim (OpenStreetMap) geocoding API.
@@ -30,7 +27,8 @@ class PlaceSearchResult {
 class GeocodingService {
   GeocodingService({http.Client? client}) : _client = client ?? http.Client();
 
-  static const String _userAgent = 'MehfilApp/1.0 (com.example.app)';
+  static const String _userAgent =
+      'MehfilApp/1.0 (com.shahzaibalijamro.mehfil)';
   static const Duration _minRequestGap = Duration(milliseconds: 1100);
   static const Duration _timeout = Duration(seconds: 8);
 

@@ -244,9 +244,8 @@ class _LocationPickerViewState extends State<LocationPickerView>
 
   void _useLocation() {
     final name = _address.trim().isEmpty ? 'Pinned location' : _address.trim();
-    Navigator.of(
-      context,
-    ).pop(LocationSelection(point: _center, venueName: name));
+    Navigator.of(context)
+        .pop(LocationSelection(point: _center, venueName: name));
   }
 
   void _showMessage(String message) {
@@ -304,9 +303,8 @@ class _LocationPickerViewState extends State<LocationPickerView>
               ),
               children: [
                 TileLayer(
-                  urlTemplate:
-                      'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                  userAgentPackageName: 'com.example.app',
+                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                  userAgentPackageName: 'com.shahzaibalijamro.mehfil',
                   maxNativeZoom: 19,
                 ),
               ],
@@ -382,10 +380,7 @@ class _LocationPickerViewState extends State<LocationPickerView>
                                   children: [
                                     if (_searchController.text.isNotEmpty)
                                       IconButton(
-                                        icon: const Icon(
-                                          Icons.close,
-                                          size: 18,
-                                        ),
+                                        icon: const Icon(Icons.close, size: 18),
                                         onPressed: _clearSearch,
                                       ),
                                     if (_isSearching)
@@ -443,9 +438,7 @@ class _LocationPickerViewState extends State<LocationPickerView>
                                         color: theme.colorScheme.primary,
                                       ),
                                       title: Text(
-                                        _shortenDisplayName(
-                                          result.displayName,
-                                        ),
+                                        _shortenDisplayName(result.displayName),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: GoogleFonts.poppins(
@@ -463,8 +456,7 @@ class _LocationPickerViewState extends State<LocationPickerView>
                                           fontSize: 11.5,
                                         ),
                                       ),
-                                      onTap: () =>
-                                          _selectSearchResult(result),
+                                      onTap: () => _selectSearchResult(result),
                                     );
                                   },
                                 )
