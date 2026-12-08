@@ -3,6 +3,8 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../constants/user_roles.dart';
+import '../../../controllers/auth_controller.dart';
+import '../../../controllers/event_controller.dart';
 import '../../../theme/app_theme.dart';
 import '../../auth/widgets/auth_card.dart';
 import '../../auth/widgets/custom_button.dart';
@@ -22,19 +24,30 @@ class ProfileEditScreen extends StatefulWidget {
 class _ProfileEditScreenState extends State<ProfileEditScreen> {
   final _formKey = GlobalKey<FormState>();
 
-  late final TextEditingController nameController = TextEditingController(
-    text: widget.role.displayName,
-  );
+  late final TextEditingController nameController = TextEditingController();
 
-  late final TextEditingController emailController = TextEditingController(
-    text: widget.role.email,
-  );
+  late final TextEditingController emailController = TextEditingController();
 
   final TextEditingController phoneController = TextEditingController();
 
   final TextEditingController dobController = TextEditingController();
 
   String? selectedGender = 'Male';
+
+  @override
+  void initState() {
+    super.initState();
+    final user = Get.isRegistered<AuthController>()
+        ? Get.find<AuthController>().userForRole(widget.role)
+        : null;
+    nameController.text = user?.fullName ?? widget.role.displayName;
+    emailController.text = user?.email ?? widget.role.email;
+    phoneController.text = user?.phone ?? '';
+    dobController.text = user?.dateOfBirth ?? '';
+    if (user != null && user.gender.isNotEmpty) {
+      selectedGender = user.gender;
+    }
+  }
 
   @override
   void dispose() {
@@ -72,7 +85,22 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
 
     final theme = Theme.of(context);
 
-    // TODO: Wire the profile update API here.
+    if (Get.isRegistered<AuthController>()) {
+      Get.find<AuthController>().updateProfile(
+        role: widget.role,
+        fullName: nameController.text,
+        email: emailController.text,
+        phone: phoneController.text,
+        dateOfBirth: dobController.text,
+        gender: selectedGender ?? 'Male',
+      );
+    }
+
+    if (widget.role.isHost && Get.isRegistered<EventController>()) {
+      Get.find<EventController>().updateHostNameForEvents(nameController.text);
+    }
+
+    Get.back();
     Get.snackbar(
       'Profile updated',
       'Your changes have been saved.',
@@ -82,8 +110,6 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
       margin: const EdgeInsets.all(16),
       duration: const Duration(seconds: 2),
     );
-
-    Get.back();
   }
 
   @override
@@ -272,7 +298,9 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
         ),
         const SizedBox(height: 14),
         Text(
-          widget.role.displayName,
+          Get.isRegistered<AuthController>()
+              ? Get.find<AuthController>().displayNameFor(widget.role)
+              : widget.role.displayName,
           style: GoogleFonts.poppins(
             fontSize: 22,
             fontWeight: FontWeight.w700,

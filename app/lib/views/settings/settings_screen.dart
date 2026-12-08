@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import '../../constants/app_endpoints.dart';
 import '../../constants/user_roles.dart';
+import '../../controllers/auth_controller.dart';
 import '../../controllers/theme_controller.dart';
 import '../widgets/role_header.dart';
 import 'widgets/profile_summary_card.dart';
@@ -38,6 +39,9 @@ class SettingsScreen extends StatelessWidget {
           TextButton(
             onPressed: () {
               Navigator.of(dialogContext).pop();
+              if (Get.isRegistered<AuthController>()) {
+                Get.find<AuthController>().logout(role);
+              }
               Get.offAllNamed(
                 role.isHost
                     ? AppEndpoints.hostLogin

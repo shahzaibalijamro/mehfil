@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../constants/app_endpoints.dart';
+import '../../controllers/auth_controller.dart';
 import '../../theme/app_theme.dart';
 import 'widgets/auth_card.dart';
 import 'widgets/auth_scaffold.dart';
@@ -91,6 +92,39 @@ class _GuestSigninViewState extends State<GuestSigninView> {
           CustomButton(
             text: 'Sign in',
             onPressed: () {
+              final email = _emailController.text.trim();
+              final password = _passwordController.text;
+
+              if (email.isEmpty || password.isEmpty) {
+                Get.snackbar(
+                  'Sign In Required',
+                  'Please enter your email and password.',
+                  snackPosition: SnackPosition.BOTTOM,
+                  backgroundColor: theme.colorScheme.error,
+                  colorText: Colors.white,
+                  margin: const EdgeInsets.all(16),
+                  duration: const Duration(seconds: 2),
+                );
+                return;
+              }
+
+              final error = Get.find<AuthController>().loginGuest(
+                email: email,
+                password: password,
+              );
+              if (error != null) {
+                Get.snackbar(
+                  'Sign In Failed',
+                  error,
+                  snackPosition: SnackPosition.BOTTOM,
+                  backgroundColor: theme.colorScheme.error,
+                  colorText: Colors.white,
+                  margin: const EdgeInsets.all(16),
+                  duration: const Duration(seconds: 2),
+                );
+                return;
+              }
+
               Get.snackbar(
                 'Guest Signed In',
                 'Welcome to Guest Panel!',
@@ -98,8 +132,9 @@ class _GuestSigninViewState extends State<GuestSigninView> {
                 backgroundColor: theme.colorScheme.primary,
                 colorText: Colors.white,
                 margin: const EdgeInsets.all(16),
+                duration: const Duration(seconds: 2),
               );
-              Future.delayed(const Duration(milliseconds: 600), () {
+              Future.delayed(const Duration(milliseconds: 500), () {
                 Get.offAllNamed(
                   AppEndpoints.mainScreen,
                   arguments: UserRole.guest,

@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../constants/app_endpoints.dart';
+import '../../controllers/auth_controller.dart';
 import '../../theme/app_theme.dart';
 import 'widgets/auth_card.dart';
 import 'widgets/auth_scaffold.dart';
@@ -30,6 +31,61 @@ class _HostSignupViewState extends State<HostSignupView> {
     _passwordController.dispose();
     _confirmPasswordController.dispose();
     super.dispose();
+  }
+
+  void _showError(ThemeData theme, String message) {
+    Get.snackbar(
+      'Signup Error',
+      message,
+      snackPosition: SnackPosition.BOTTOM,
+      backgroundColor: theme.colorScheme.error,
+      colorText: Colors.white,
+      margin: const EdgeInsets.all(16),
+      duration: const Duration(seconds: 2),
+    );
+  }
+
+  void _submitSignup(ThemeData theme) {
+    final fullName = _fullNameController.text.trim();
+    final email = _emailController.text.trim();
+    final password = _passwordController.text;
+    final confirmPassword = _confirmPasswordController.text;
+
+    if (fullName.isEmpty) {
+      _showError(theme, 'Please enter your full name.');
+      return;
+    }
+    if (!GetUtils.isEmail(email)) {
+      _showError(theme, 'Please enter a valid email address.');
+      return;
+    }
+    if (password.length < 8) {
+      _showError(theme, 'Password must be at least 8 characters.');
+      return;
+    }
+    if (password != confirmPassword) {
+      _showError(theme, 'Passwords do not match.');
+      return;
+    }
+
+    final authController = Get.find<AuthController>();
+    final otp = authController.startHostSignup(
+      fullName: fullName,
+      email: email,
+      password: password,
+    );
+
+    Get.snackbar(
+      'Verification Code Sent',
+      'Your 6-digit OTP code is $otp',
+      snackPosition: SnackPosition.BOTTOM,
+      backgroundColor: theme.colorScheme.primary,
+      colorText: Colors.white,
+      margin: const EdgeInsets.all(16),
+      duration: const Duration(seconds: 5),
+    );
+
+    Get.toNamed(AppEndpoints.hostOtp);
   }
 
   @override
@@ -79,9 +135,7 @@ class _HostSignupViewState extends State<HostSignupView> {
           const SizedBox(height: 16),
           CustomButton(
             text: 'Sign up',
-            onPressed: () {
-              Get.toNamed(AppEndpoints.hostOtp);
-            },
+            onPressed: () => _submitSignup(theme),
           ),
         ],
       ),

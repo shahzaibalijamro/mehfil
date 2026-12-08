@@ -6,6 +6,7 @@ class EventInputField extends StatelessWidget {
   final String? hint;
   final TextEditingController? controller;
   final TextInputType keyboardType;
+  final TextInputAction? textInputAction;
   final bool readOnly;
   final VoidCallback? onTap;
   final Widget? suffixIcon;
@@ -17,6 +18,7 @@ class EventInputField extends StatelessWidget {
     this.hint,
     this.controller,
     this.keyboardType = TextInputType.text,
+    this.textInputAction,
     this.readOnly = false,
     this.onTap,
     this.suffixIcon,
@@ -45,6 +47,8 @@ class EventInputField extends StatelessWidget {
           readOnly: readOnly,
           onTap: onTap,
           keyboardType: keyboardType,
+          textInputAction: textInputAction,
+          onTapOutside: (_) => FocusScope.of(context).unfocus(),
           style: GoogleFonts.poppins(
             color: theme.colorScheme.onSurface,
             fontSize: 14.5,

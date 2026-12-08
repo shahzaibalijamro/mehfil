@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:app/constants/app_colors.dart';
 import 'package:app/constants/app_endpoints.dart';
 import 'package:flutter/material.dart';
@@ -8,23 +10,28 @@ import 'package:google_fonts/google_fonts.dart';
 /// Shows a placeholder "Mehfil" title and a circular progress indicator.
 /// After a 3‑second delay it navigates to the welcome screen.
 class SplashScreen extends StatefulWidget {
-  const SplashScreen({Key? key}) : super(key: key);
+  const SplashScreen({super.key});
 
   @override
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
 class _SplashScreenState extends State<SplashScreen> {
+  Timer? _navigationTimer;
+
   @override
   void initState() {
     super.initState();
-    _navigateToNextScreen();
+    _navigationTimer = Timer(const Duration(seconds: 3), () {
+      if (!mounted) return;
+      Get.offAllNamed(AppEndpoints.welcome);
+    });
   }
 
-  Future<void> _navigateToNextScreen() async {
-    await Future.delayed(const Duration(seconds: 3));
-    // if (!mounted) return;
-    Get.offAllNamed(AppEndpoints.welcome);
+  @override
+  void dispose() {
+    _navigationTimer?.cancel();
+    super.dispose();
   }
 
   @override

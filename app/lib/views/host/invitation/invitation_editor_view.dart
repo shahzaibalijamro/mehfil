@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../constants/app_endpoints.dart';
+import '../../../controllers/invitation_controller.dart';
 import '../../../theme/app_theme.dart';
 import '../../auth/widgets/custom_button.dart';
 import '../widgets/host_header.dart';
@@ -113,7 +114,10 @@ class InvitationEditorView extends StatelessWidget {
                   const SizedBox(height: 20),
                   CustomButton(
                     text: 'Next',
-                    onPressed: () => Get.toNamed(AppEndpoints.invitationSend),
+                    onPressed: () {
+                      Get.find<InvitationController>().saveToSelectedEvent();
+                      Get.toNamed(AppEndpoints.invitationSend);
+                    },
                   ),
                 ],
               ),

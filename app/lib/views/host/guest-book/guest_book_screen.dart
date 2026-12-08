@@ -2,13 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../../constants/app_endpoints.dart';
+import '../../../controllers/event_controller.dart';
 import '../../../controllers/guest_book_controller.dart';
+import '../../../controllers/invitation_controller.dart';
+import '../../../controllers/main_controller.dart';
 import '../../../theme/app_theme.dart';
 import '../../auth/widgets/custom_button.dart';
 import '../../auth/widgets/custom_text_field.dart';
 import '../widgets/host_header.dart';
 import 'widgets/guest_list_card.dart';
 import 'widgets/guest_stat_card.dart';
+import 'widgets/invite_share_sheet.dart';
 import 'widgets/seating_sheets.dart';
 import 'widgets/seating_view.dart';
 
@@ -23,6 +28,9 @@ class HostGuestBookScreen extends StatelessWidget {
   void _openInviteGuestSheet(BuildContext context) {
     final customColors = context.customColors;
     final theme = Theme.of(context);
+    final eventController = Get.isRegistered<EventController>()
+        ? Get.find<EventController>()
+        : null;
 
     // Reset form fields before opening
     controller.resetInviteForm();
@@ -64,10 +72,160 @@ class HostGuestBookScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 16),
+              if (eventController != null)
+                Obx(() {
+                  final events = eventController.events;
+                  if (events.isEmpty) {
+                    return Container(
+                      width: double.infinity,
+                      margin: const EdgeInsets.only(bottom: 14),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: customColors.roleSwitchBackground,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: customColors.inputBorder),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'No events yet. Create an event to attach its card, photos & venue.',
+                              style: GoogleFonts.poppins(
+                                fontSize: 12,
+                                color: customColors.textMuted,
+                              ),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () {
+                              Get.back();
+                              Get.toNamed(AppEndpoints.createEvent);
+                            },
+                            child: const Text('Create'),
+                          ),
+                        ],
+                      ),
+                    );
+                  }
+
+                  final selectedId = controller.selectedEventId.value;
+                  final selectedEvent =
+                      (selectedId != null
+                          ? eventController.getById(selectedId)
+                          : null) ??
+                      events.first;
+                  final hasCustomCard = selectedEvent.invitationDesign != null;
+
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Event',
+                        style: GoogleFonts.poppins(
+                          color: theme.colorScheme.onSurface,
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        decoration: BoxDecoration(
+                          color: customColors.inputFill,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: customColors.inputBorder),
+                        ),
+                        child: DropdownButtonHideUnderline(
+                          child: DropdownButton<String>(
+                            value: selectedEvent.id,
+                            isExpanded: true,
+                            dropdownColor: customColors.cardBackground,
+                            style: GoogleFonts.poppins(
+                              color: theme.colorScheme.onSurface,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                            ),
+                            items: events.map((e) {
+                              return DropdownMenuItem<String>(
+                                value: e.id,
+                                child: Text(
+                                  '${e.title} · ${e.formattedShortDate}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              );
+                            }).toList(),
+                            onChanged: (value) {
+                              controller.selectedEventId.value = value;
+                            },
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Icon(
+                            hasCustomCard
+                                ? Icons.check_circle_outline_rounded
+                                : Icons.style_outlined,
+                            size: 15,
+                            color: theme.colorScheme.primary,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              hasCustomCard
+                                  ? 'Custom invitation card linked'
+                                  : 'Default event card will be used',
+                              style: GoogleFonts.poppins(
+                                fontSize: 12,
+                                color: customColors.textMuted,
+                              ),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () {
+                              final invCtrl =
+                                  Get.isRegistered<InvitationController>()
+                                      ? Get.find<InvitationController>()
+                                      : Get.put(InvitationController());
+                              invCtrl.bindToEvent(selectedEvent);
+                              Get.back();
+                              if (Get.isRegistered<MainController>()) {
+                                Get.find<MainController>().switchScreens(2);
+                              }
+                            },
+                            style: TextButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(horizontal: 8),
+                              minimumSize: Size.zero,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                            child: Text(
+                              hasCustomCard ? 'Edit card' : 'Design card',
+                              style: GoogleFonts.poppins(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                  );
+                }),
               CustomTextField(
                 label: 'Guest Name',
                 hint: 'e.g. Sarah Jenkins',
                 controller: controller.nameController,
+              ),
+              const SizedBox(height: 14),
+              CustomTextField(
+                label: 'Guest Email (Optional)',
+                hint: 'Leave blank to auto-generate login email',
+                keyboardType: TextInputType.emailAddress,
+                controller: controller.emailController,
               ),
               const SizedBox(height: 14),
               CustomTextField(
@@ -78,22 +236,39 @@ class HostGuestBookScreen extends StatelessWidget {
               ),
               const SizedBox(height: 22),
               CustomButton(
-                text: 'Send Invitation',
+                text: 'Create & Share Invite',
                 onPressed: () {
                   final guestName = controller.nameController.text.trim();
-                  if (guestName.isNotEmpty) {
-                    controller.addGuestFromForm();
-                    Get.back(); // Closes bottom sheet
-                    Get.snackbar(
-                      'Invitation Sent',
-                      'Invitation has been sent to $guestName!',
-                      snackPosition: SnackPosition.BOTTOM,
-                      backgroundColor: theme.colorScheme.primary,
-                      colorText: Colors.white,
-                      margin: const EdgeInsets.all(16),
-                      duration: const Duration(seconds: 2),
-                    );
-                  }
+                  if (guestName.isEmpty) return;
+
+                  final party =
+                      int.tryParse(controller.partySizeController.text.trim()) ??
+                      1;
+                  final email = controller.emailController.text.trim();
+                  final eventId =
+                      controller.selectedEventId.value ??
+                      (eventController != null &&
+                              eventController.events.isNotEmpty
+                          ? eventController.events.first.id
+                          : '');
+
+                  final createdGuest = controller.inviteGuest(
+                    name: guestName,
+                    partySize: party,
+                    eventId: eventId,
+                    email: email,
+                  );
+                  final linkedEvent = eventId.isNotEmpty
+                      ? eventController?.getById(eventId)
+                      : null;
+
+                  controller.resetInviteForm(eventId: eventId);
+                  Get.back(); // Closes invite form sheet
+                  InviteShareSheet.show(
+                    context,
+                    guest: createdGuest,
+                    event: linkedEvent,
+                  );
                 },
               ),
             ],
@@ -291,7 +466,21 @@ class HostGuestBookScreen extends StatelessWidget {
             itemCount: list.length,
             separatorBuilder: (_, __) => const SizedBox(height: 14),
             itemBuilder: (context, index) {
-              return GuestListCard(guest: list[index]);
+              final guest = list[index];
+              final linkedEvent =
+                  guest.eventId.isNotEmpty &&
+                          Get.isRegistered<EventController>()
+                      ? Get.find<EventController>().getById(guest.eventId)
+                      : null;
+              return GuestListCard(
+                guest: guest,
+                eventTitle: linkedEvent?.title,
+                onShareInvite: () => InviteShareSheet.show(
+                  context,
+                  guest: guest,
+                  event: linkedEvent,
+                ),
+              );
             },
           );
         }),

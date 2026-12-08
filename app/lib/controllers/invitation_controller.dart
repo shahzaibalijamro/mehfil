@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../models/event_invitation_design.dart';
+import 'event_controller.dart';
+
 class InvitationTemplate {
   final String name;
   final String category;
@@ -110,6 +113,7 @@ class InvitationController extends GetxController {
   ];
 
   final RxString selectedCategory = 'Wedding'.obs;
+  final RxnString selectedEventId = RxnString();
 
   List<InvitationTemplate> get filteredTemplates =>
       templates.where((t) => t.category == selectedCategory.value).toList();
@@ -145,5 +149,78 @@ class InvitationController extends GetxController {
     dateTime.value = '[Date] · [Time]';
     venue.value = '[Venue]';
     showDetails.value = true;
+  }
+
+  void bindToEvent(AppEvent event) {
+    selectedEventId.value = event.id;
+    final saved = event.invitationDesign;
+    if (saved != null) {
+      bgColor.value = saved.bgColor;
+      textColor.value = saved.textColor;
+      fontFamily.value = saved.fontFamily;
+      intro.value = saved.intro;
+      name1.value = saved.name1;
+      name2.value = saved.name2;
+      dateTime.value = saved.dateTime;
+      venue.value = saved.venue;
+      showDetails.value = saved.showDetails;
+      final matched = templates.firstWhereOrNull(
+        (t) => t.name == saved.templateName,
+      );
+      if (matched != null) {
+        selectedTemplate.value = matched;
+        selectedCategory.value = matched.category;
+      }
+      return;
+    }
+
+    final matchingCategory = categories.firstWhereOrNull(
+      (c) => c.toLowerCase() == event.title.toLowerCase(),
+    );
+    if (matchingCategory != null) {
+      selectedCategory.value = matchingCategory;
+    }
+    final template =
+        templates.firstWhereOrNull(
+          (t) => t.category == selectedCategory.value,
+        ) ??
+        templates.first;
+    selectTemplateForEvent(template, event);
+  }
+
+  void selectTemplateForEvent(InvitationTemplate t, AppEvent? event) {
+    selectTemplate(t);
+    if (event != null) {
+      selectedEventId.value = event.id;
+      dateTime.value = '${event.formattedShortDate} · ${event.timings}';
+      venue.value = event.venue;
+      if (event.hostName.trim().isNotEmpty &&
+          t.category != 'Wedding' &&
+          t.category != 'Anniversary') {
+        name1.value = event.title;
+        intro.value = '${event.hostName.trim()} invites you to';
+      }
+    }
+  }
+
+  EventInvitationDesign toDesign() {
+    return EventInvitationDesign(
+      templateName: selectedTemplate.value?.name ?? 'Custom Card',
+      bgColor: bgColor.value,
+      textColor: textColor.value,
+      fontFamily: fontFamily.value,
+      intro: intro.value,
+      name1: name1.value,
+      name2: name2.value,
+      dateTime: dateTime.value,
+      venue: venue.value,
+      showDetails: showDetails.value,
+    );
+  }
+
+  void saveToSelectedEvent() {
+    final eventId = selectedEventId.value;
+    if (eventId == null || !Get.isRegistered<EventController>()) return;
+    Get.find<EventController>().setEventInvitationDesign(eventId, toDesign());
   }
 }

@@ -8,6 +8,7 @@ class AppEndpoints {
   static const String hostOtp = '/host-otp';
   static const String guestSignin = '/guest-signin';
   static const String createEvent = '/create-event';
+  static const String locationPicker = '/location-picker';
   static const String manageEvent = '/manage-event';
   static const String guestEventDetail = '/guest-event-detail';
   static const String mainScreen = '/main';

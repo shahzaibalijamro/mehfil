@@ -51,11 +51,8 @@ class _GuestEventDetailViewState extends State<GuestEventDetailView> {
                 subtitle: 'Hosted by ${event.hostName}',
                 title: event.title,
                 showBackButton: true,
-                extraContent: const CountdownTimerRow(
-                  days: '24',
-                  hours: '06',
-                  minutes: '41',
-                  seconds: '09',
+                extraContent: CountdownTimerRow(
+                  targetDate: event.eventDate,
                 ),
               ),
               Padding(
@@ -108,7 +105,14 @@ class _GuestEventDetailViewState extends State<GuestEventDetailView> {
                     const SizedBox(height: 16),
 
                     // Tab Content Card
-                    TimelineCard(activeTab: _selectedTabIndex),
+                    TimelineCard(
+                      activeTab: _selectedTabIndex,
+                      venue: event.venue,
+                      latitude: event.latitude,
+                      longitude: event.longitude,
+                      activities: event.activities,
+                      photoPaths: event.photoPaths,
+                    ),
                     const SizedBox(height: 22),
 
                     // RSVP Status Selector

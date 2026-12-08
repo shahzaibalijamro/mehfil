@@ -36,7 +36,7 @@ void main() {
 
     expect(find.text('GUEST PANEL'), findsOneWidget);
     expect(find.text('Hello'), findsOneWidget);
-    expect(find.text('[Guest name]'), findsOneWidget);
+    expect(find.text('Guest User'), findsOneWidget);
     expect(find.text('Your invitations'), findsOneWidget);
     expect(find.text('Wedding'), findsOneWidget);
     expect(find.text('Birthday'), findsOneWidget);

@@ -1,12 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import 'controllers/auth_controller.dart';
+import 'controllers/event_controller.dart';
+import 'controllers/guest_book_controller.dart';
+import 'controllers/guest_home_controller.dart';
 import 'controllers/theme_controller.dart';
 import 'constants/app_pages.dart';
 import 'theme/app_theme.dart';
 
 void main() {
-  Get.put(ThemeController());
+  Get.put(ThemeController(), permanent: true);
+  Get.put(AuthController(), permanent: true);
+  Get.put(GuestBookController(), permanent: true);
+  Get.put(EventController(), permanent: true);
+  Get.put(GuestHomeController(), permanent: true);
   runApp(MyApp());
 }
 

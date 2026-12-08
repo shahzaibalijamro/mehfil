@@ -3,6 +3,8 @@ import 'package:get/get.dart';
 
 import '../views/host/guest-book/widgets/guest_list_card.dart';
 import '../views/host/guest-book/widgets/seating_models.dart';
+import 'auth_controller.dart';
+import 'event_controller.dart';
 
 enum GuestFilter { all, accepted, pending, cancelled }
 
@@ -17,8 +19,10 @@ class GuestBookController extends GetxController {
 
   // Text controllers for inviting a guest
   final TextEditingController nameController = TextEditingController();
+  final TextEditingController emailController = TextEditingController();
   final TextEditingController partySizeController =
       TextEditingController(text: '1');
+  final RxnString selectedEventId = RxnString();
 
   // Text & selection controllers for Adding/Editing a table
   final TextEditingController tableNameController = TextEditingController();
@@ -33,70 +37,11 @@ class GuestBookController extends GetxController {
       TextEditingController(text: '8');
   final Rx<TableShape> batchTableShape = TableShape.round.obs;
 
-  // Reactive guests list with realistic initial seed
-  final RxList<GuestItem> guests = <GuestItem>[
-    const GuestItem(
-      id: 'g-1',
-      name: 'Sarah Jenkins',
-      partySize: 4,
-      status: GuestStatus.accepted,
-    ),
-    const GuestItem(
-      id: 'g-2',
-      name: 'Michael Chang',
-      partySize: 2,
-      status: GuestStatus.accepted,
-    ),
-    const GuestItem(
-      id: 'g-3',
-      name: 'Emma Watson',
-      partySize: 3,
-      status: GuestStatus.accepted,
-    ),
-    const GuestItem(
-      id: 'g-4',
-      name: 'Tariq Mahmood',
-      partySize: 2,
-      status: GuestStatus.accepted,
-    ),
-    const GuestItem(
-      id: 'g-5',
-      name: 'Robert Fox',
-      partySize: 5,
-      status: GuestStatus.pending,
-    ),
-    const GuestItem(
-      id: 'g-6',
-      name: 'Sophia Miller',
-      partySize: 2,
-      status: GuestStatus.cancelled,
-    ),
-  ].obs;
+  // Reactive guests list (starts empty; populated via Host invites or Guest RSVPs)
+  final RxList<GuestItem> guests = <GuestItem>[].obs;
 
-  // Reactive seating tables list with realistic initial seed
-  final RxList<SeatingTable> tables = <SeatingTable>[
-    SeatingTable(
-      id: 't-1',
-      name: 'Table 1 - VIP',
-      shape: TableShape.round,
-      seatCapacity: 8,
-      assignedGuestIds: ['g-1'], // Sarah Jenkins (4 seats occupied)
-    ),
-    SeatingTable(
-      id: 't-2',
-      name: 'Table 2 - Family',
-      shape: TableShape.rectangular,
-      seatCapacity: 6,
-      assignedGuestIds: ['g-2'], // Michael Chang (2 seats occupied)
-    ),
-    SeatingTable(
-      id: 't-3',
-      name: 'Table 3',
-      shape: TableShape.round,
-      seatCapacity: 8,
-      assignedGuestIds: [], // Empty table
-    ),
-  ].obs;
+  // Reactive seating tables list (starts empty; populated via event creation or Seating UI)
+  final RxList<SeatingTable> tables = <SeatingTable>[].obs;
 
   // --- Computed Metrics for Guest List ---
   int get acceptedCount =>
@@ -175,6 +120,17 @@ class GuestBookController extends GetxController {
     return getTableAvailableSeats(table) >= guest.partySize;
   }
 
+  Set<String> invitedEventIdsForGuest(String guestUserId) {
+    return guests
+        .where((g) => g.guestUserId == guestUserId && g.eventId.isNotEmpty)
+        .map((g) => g.eventId)
+        .toSet();
+  }
+
+  List<GuestItem> guestsForEvent(String eventId) {
+    return guests.where((g) => g.eventId == eventId || g.eventId.isEmpty).toList();
+  }
+
   // --- Action Methods ---
   void setTab(GuestBookTab tab) {
     selectedTab.value = tab;
@@ -184,27 +140,137 @@ class GuestBookController extends GetxController {
     selectedFilter.value = filter;
   }
 
-  void resetInviteForm() {
+  void resetInviteForm({String? eventId}) {
     nameController.clear();
+    emailController.clear();
     partySizeController.text = '1';
+    if (eventId != null && eventId.isNotEmpty) {
+      selectedEventId.value = eventId;
+    } else if (Get.isRegistered<EventController>()) {
+      final events = Get.find<EventController>().events;
+      selectedEventId.value = events.isNotEmpty ? events.first.id : null;
+    } else {
+      selectedEventId.value = null;
+    }
   }
 
   void addGuestFromForm() {
     final name = nameController.text.trim();
     final party = int.tryParse(partySizeController.text.trim()) ?? 1;
+    final email = emailController.text.trim();
+    final eventId = selectedEventId.value ?? '';
 
     if (name.isNotEmpty) {
+      inviteGuest(
+        name: name,
+        partySize: party > 0 ? party : 1,
+        eventId: eventId,
+        email: email,
+      );
+      resetInviteForm(eventId: eventId);
+    }
+  }
+
+  GuestItem inviteGuest({
+    required String name,
+    required int partySize,
+    required String eventId,
+    String? email,
+  }) {
+    final cleanName = name.trim().isEmpty ? 'Guest User' : name.trim();
+    final safeParty = partySize > 0 ? partySize : 1;
+
+    final auth = Get.isRegistered<AuthController>()
+        ? Get.find<AuthController>()
+        : null;
+    final guestUser = auth?.registerOrGetGuestAccount(
+      fullName: cleanName,
+      email: email,
+    );
+
+    final guestUserId = guestUser?.id ?? '';
+    final guestEmail = guestUser?.email ?? (email?.trim() ?? '');
+    final guestPassword = guestUser?.password ?? '';
+
+    if (guestUserId.isNotEmpty && eventId.isNotEmpty) {
+      final existingIndex = guests.indexWhere(
+        (g) => g.eventId == eventId && g.guestUserId == guestUserId,
+      );
+      if (existingIndex != -1) {
+        final updated = guests[existingIndex].copyWith(
+          name: cleanName,
+          partySize: safeParty,
+          email: guestEmail,
+          password: guestPassword,
+        );
+        guests[existingIndex] = updated;
+        guests.refresh();
+        return updated;
+      }
+    }
+
+    final item = GuestItem(
+      id: 'g-${DateTime.now().microsecondsSinceEpoch}',
+      name: cleanName,
+      partySize: safeParty,
+      status: GuestStatus.pending,
+      eventId: eventId,
+      guestUserId: guestUserId,
+      email: guestEmail,
+      password: guestPassword,
+    );
+    guests.insert(0, item);
+    return item;
+  }
+
+  void syncGuestRsvp({
+    required String guestId,
+    required String guestName,
+    String? eventId,
+    required GuestStatus status,
+  }) {
+    final cleanName = guestName.trim().isEmpty ? 'Guest User' : guestName.trim();
+    var existingIndex = guests.indexWhere(
+      (g) =>
+          (g.guestUserId == guestId || g.id == guestId) &&
+          (eventId == null || g.eventId == eventId || g.eventId.isEmpty),
+    );
+    if (existingIndex == -1) {
+      existingIndex = guests.indexWhere(
+        (g) =>
+            g.name.trim().toLowerCase() == cleanName.toLowerCase() &&
+            (eventId == null || g.eventId == eventId || g.eventId.isEmpty),
+      );
+    }
+
+    if (existingIndex != -1) {
+      guests[existingIndex] = guests[existingIndex].copyWith(
+        name: cleanName,
+        status: status,
+      );
+      guests.refresh();
+    } else {
       guests.insert(
         0,
         GuestItem(
-          id: 'g-${DateTime.now().millisecondsSinceEpoch}',
-          name: name,
-          partySize: party,
-          status: GuestStatus.pending,
+          id: guestId,
+          guestUserId: guestId,
+          eventId: eventId ?? '',
+          name: cleanName,
+          partySize: 1,
+          status: status,
         ),
       );
-      resetInviteForm();
     }
+  }
+
+  void seedTablesIfEmpty({required int count, required int capacity}) {
+    if (tables.isNotEmpty || count <= 0) return;
+    batchAddTables(
+      count: count,
+      capacity: capacity > 0 ? capacity : 8,
+      shape: TableShape.round,
+    );
   }
 
   void resetTableForm([SeatingTable? existing]) {
@@ -315,6 +381,7 @@ class GuestBookController extends GetxController {
   @override
   void onClose() {
     nameController.dispose();
+    emailController.dispose();
     partySizeController.dispose();
     tableNameController.dispose();
     seatCapacityController.dispose();

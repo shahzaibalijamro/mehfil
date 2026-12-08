@@ -8,7 +8,9 @@ import '../views/auth/host_login_view.dart';
 import '../views/auth/host_signup_view.dart';
 import '../views/auth/host_otp_view.dart';
 import '../views/auth/guest_signin_view.dart';
+import '../models/location_selection.dart';
 import '../views/host/events/create_event_view.dart';
+import '../views/host/events/location_picker_view.dart';
 import '../views/host/events/manage_event_view.dart';
 import '../views/guest/events/guest_event_detail_view.dart';
 import '../views/host/invitation/invitation_preview_view.dart';
@@ -66,6 +68,11 @@ class AppPages {
     GetPage(
       name: AppEndpoints.createEvent,
       page: () => const CreateEventView(),
+      transition: Transition.rightToLeft,
+    ),
+    GetPage<LocationSelection>(
+      name: AppEndpoints.locationPicker,
+      page: () => const LocationPickerView(),
       transition: Transition.rightToLeft,
     ),
     GetPage(

@@ -1,11 +1,17 @@
 import mongoose, { Document, Schema } from "mongoose";
+import { UserRole } from "./User";
+
+export type OtpPurpose = "signup" | "password_reset";
 
 export interface IOtp extends Document {
   email: string;
   otp: string;
-  name: string;
-  password: string;
-  role: "invitee" | "host";
+  purpose: OtpPurpose;
+  name?: string;
+  password?: string;
+  role?: UserRole;
+  attempts: number;
+  lastSentAt: Date;
   expiresAt: Date;
   createdAt: Date;
 }
@@ -22,18 +28,29 @@ const otpSchema = new Schema<IOtp>(
       type: String,
       required: true,
     },
+    purpose: {
+      type: String,
+      enum: ["signup", "password_reset"],
+      required: true,
+    },
     name: {
       type: String,
-      required: true,
+      trim: true,
     },
     password: {
       type: String,
-      required: true,
     },
     role: {
       type: String,
-      enum: ["invitee", "host"],
-      required: true,
+      enum: ["host", "guest"],
+    },
+    attempts: {
+      type: Number,
+      default: 0,
+    },
+    lastSentAt: {
+      type: Date,
+      default: Date.now,
     },
     expiresAt: {
       type: Date,
@@ -43,5 +60,7 @@ const otpSchema = new Schema<IOtp>(
   },
   { timestamps: true }
 );
+
+otpSchema.index({ email: 1, purpose: 1 }, { unique: true });
 
 export const Otp = mongoose.model<IOtp>("Otp", otpSchema);

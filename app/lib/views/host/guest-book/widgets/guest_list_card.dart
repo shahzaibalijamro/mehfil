@@ -20,12 +20,20 @@ class GuestItem {
   final String name;
   final int partySize;
   final GuestStatus status;
+  final String eventId;
+  final String guestUserId;
+  final String email;
+  final String password;
 
   const GuestItem({
     this.id = '',
     required this.name,
     required this.partySize,
     required this.status,
+    this.eventId = '',
+    this.guestUserId = '',
+    this.email = '',
+    this.password = '',
   });
 
   GuestItem copyWith({
@@ -33,22 +41,34 @@ class GuestItem {
     String? name,
     int? partySize,
     GuestStatus? status,
+    String? eventId,
+    String? guestUserId,
+    String? email,
+    String? password,
   }) {
     return GuestItem(
       id: id ?? this.id,
       name: name ?? this.name,
       partySize: partySize ?? this.partySize,
       status: status ?? this.status,
+      eventId: eventId ?? this.eventId,
+      guestUserId: guestUserId ?? this.guestUserId,
+      email: email ?? this.email,
+      password: password ?? this.password,
     );
   }
 }
 
 class GuestListCard extends StatelessWidget {
   final GuestItem guest;
+  final String? eventTitle;
+  final VoidCallback? onShareInvite;
 
   const GuestListCard({
     super.key,
     required this.guest,
+    this.eventTitle,
+    this.onShareInvite,
   });
 
   @override
@@ -115,7 +135,9 @@ class GuestListCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Party of ${guest.partySize}',
+                  eventTitle != null && eventTitle!.isNotEmpty
+                      ? 'Party of ${guest.partySize} · $eventTitle'
+                      : 'Party of ${guest.partySize}',
                   style: GoogleFonts.poppins(
                     color: customColors.textMuted,
                     fontSize: 13,
@@ -128,6 +150,21 @@ class GuestListCard extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 10),
+
+          if (onShareInvite != null) ...[
+            IconButton(
+              onPressed: onShareInvite,
+              tooltip: 'Share invite & credentials',
+              padding: const EdgeInsets.all(6),
+              constraints: const BoxConstraints(),
+              icon: Icon(
+                Icons.share_outlined,
+                size: 19,
+                color: theme.colorScheme.primary,
+              ),
+            ),
+            const SizedBox(width: 8),
+          ],
 
           // Status Badge Pill
           Container(

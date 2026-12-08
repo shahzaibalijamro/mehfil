@@ -3,19 +3,71 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../constants/app_endpoints.dart';
+import '../../controllers/auth_controller.dart';
 import '../../theme/app_theme.dart';
 import 'widgets/auth_card.dart';
 import 'widgets/auth_scaffold.dart';
 import 'widgets/custom_button.dart';
 import 'widgets/otp_input_row.dart';
 
-class HostOtpView extends StatelessWidget {
+class HostOtpView extends StatefulWidget {
   const HostOtpView({super.key});
+
+  @override
+  State<HostOtpView> createState() => _HostOtpViewState();
+}
+
+class _HostOtpViewState extends State<HostOtpView> {
+  String _enteredOtp = '';
+
+  void _verify(ThemeData theme) {
+    if (_enteredOtp.trim().length < 6) {
+      Get.snackbar(
+        'Incomplete Code',
+        'Please enter all 6 digits of the verification code.',
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: theme.colorScheme.error,
+        colorText: Colors.white,
+        margin: const EdgeInsets.all(16),
+        duration: const Duration(seconds: 2),
+      );
+      return;
+    }
+
+    final authController = Get.find<AuthController>();
+    final verified = authController.verifyHostOtp(_enteredOtp);
+    if (!verified) {
+      Get.snackbar(
+        'Invalid Code',
+        'The verification code does not match. Please try again.',
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: theme.colorScheme.error,
+        colorText: Colors.white,
+        margin: const EdgeInsets.all(16),
+        duration: const Duration(seconds: 2),
+      );
+      return;
+    }
+
+    Get.snackbar(
+      'Success',
+      'Verification complete! Please log in with your credentials.',
+      snackPosition: SnackPosition.BOTTOM,
+      backgroundColor: theme.colorScheme.primary,
+      colorText: Colors.white,
+      margin: const EdgeInsets.all(16),
+      duration: const Duration(seconds: 2),
+    );
+    Future.delayed(const Duration(milliseconds: 900), () {
+      Get.offAllNamed(AppEndpoints.hostLogin);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final customColors = context.customColors;
+    final authController = Get.find<AuthController>();
 
     return AuthScaffold(
       badgeText: 'HOST PANEL',
@@ -26,24 +78,15 @@ class HostOtpView extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             const SizedBox(height: 4),
-            const OtpInputRow(length: 6),
+            OtpInputRow(
+              length: 6,
+              onChanged: (code) => _enteredOtp = code,
+              onCompleted: (code) => _enteredOtp = code,
+            ),
             const SizedBox(height: 22),
             CustomButton(
               text: 'Verify',
-              onPressed: () {
-                Get.snackbar(
-                  'Success',
-                  'Verification complete! Returning to login...',
-                  snackPosition: SnackPosition.BOTTOM,
-                  backgroundColor: theme.colorScheme.primary,
-                  colorText: Colors.white,
-                  margin: const EdgeInsets.all(16),
-                  duration: const Duration(seconds: 2),
-                );
-                Future.delayed(const Duration(milliseconds: 1200), () {
-                  Get.offAllNamed(AppEndpoints.hostLogin);
-                });
-              },
+              onPressed: () => _verify(theme),
             ),
             const SizedBox(height: 16),
             Row(
@@ -59,13 +102,15 @@ class HostOtpView extends StatelessWidget {
                 ),
                 GestureDetector(
                   onTap: () {
+                    final newOtp = authController.resendOtp();
                     Get.snackbar(
                       'Code Resent',
-                      'A new 6-digit verification code has been sent.',
+                      'Your new 6-digit verification code is $newOtp',
                       snackPosition: SnackPosition.BOTTOM,
                       backgroundColor: theme.colorScheme.secondary,
                       colorText: Colors.white,
                       margin: const EdgeInsets.all(16),
+                      duration: const Duration(seconds: 5),
                     );
                   },
                   child: Text(

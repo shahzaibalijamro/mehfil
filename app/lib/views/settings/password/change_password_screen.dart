@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../constants/user_roles.dart';
+import '../../../controllers/auth_controller.dart';
 import '../../../theme/app_theme.dart';
 import '../../auth/widgets/auth_card.dart';
 import '../../auth/widgets/custom_button.dart';
@@ -66,11 +67,31 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
 
     final theme = Theme.of(context);
 
-    // TODO: Wire the change-password API here.
+    if (Get.isRegistered<AuthController>()) {
+      final error = Get.find<AuthController>().changePassword(
+        role: widget.role,
+        currentPassword: _currentController.text,
+        newPassword: _newController.text,
+      );
+      if (error != null) {
+        Get.snackbar(
+          'Password Error',
+          error,
+          snackPosition: SnackPosition.BOTTOM,
+          backgroundColor: theme.colorScheme.error,
+          colorText: Colors.white,
+          margin: const EdgeInsets.all(16),
+          duration: const Duration(seconds: 2),
+        );
+        return;
+      }
+    }
+
     _currentController.clear();
     _newController.clear();
     _confirmController.clear();
 
+    Get.back();
     Get.snackbar(
       'Password updated',
       'Your password has been changed.',
@@ -80,8 +101,6 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       margin: const EdgeInsets.all(16),
       duration: const Duration(seconds: 2),
     );
-
-    Get.back();
   }
 
   @override
