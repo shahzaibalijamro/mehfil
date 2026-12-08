@@ -37,10 +37,10 @@ class SettingsScreen extends StatelessWidget {
             child: const Text('Cancel'),
           ),
           TextButton(
-            onPressed: () {
+            onPressed: () async {
               Navigator.of(dialogContext).pop();
               if (Get.isRegistered<AuthController>()) {
-                Get.find<AuthController>().logout(role);
+                await Get.find<AuthController>().logout(role);
               }
               Get.offAllNamed(
                 role.isHost

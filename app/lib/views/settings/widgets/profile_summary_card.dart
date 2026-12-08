@@ -23,7 +23,12 @@ class ProfileSummaryCard extends StatelessWidget {
     final customColors = context.customColors;
     final hasAuth = Get.isRegistered<AuthController>();
 
-    Widget buildCard(String initials, String displayName, String email) {
+    Widget buildCard(
+      String initials,
+      String displayName,
+      String email,
+      String? avatarUrl,
+    ) {
       return Container(
         width: double.infinity,
         clipBehavior: Clip.antiAlias,
@@ -50,18 +55,34 @@ class ProfileSummaryCard extends StatelessWidget {
                     width: 54,
                     height: 54,
                     alignment: Alignment.center,
+                    clipBehavior: Clip.antiAlias,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: theme.colorScheme.primary.withValues(alpha: 0.12),
                     ),
-                    child: Text(
-                      initials,
-                      style: GoogleFonts.poppins(
-                        color: theme.colorScheme.primary,
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
+                    child: avatarUrl != null && avatarUrl.isNotEmpty
+                        ? Image.network(
+                            avatarUrl,
+                            width: 54,
+                            height: 54,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => Text(
+                              initials,
+                              style: GoogleFonts.poppins(
+                                color: theme.colorScheme.primary,
+                                fontSize: 17,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          )
+                        : Text(
+                            initials,
+                            style: GoogleFonts.poppins(
+                              color: theme.colorScheme.primary,
+                              fontSize: 17,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -108,7 +129,7 @@ class ProfileSummaryCard extends StatelessWidget {
     }
 
     if (!hasAuth) {
-      return buildCard(role.initials, role.displayName, role.email);
+      return buildCard(role.initials, role.displayName, role.email, null);
     }
 
     final authController = Get.find<AuthController>();
@@ -117,6 +138,7 @@ class ProfileSummaryCard extends StatelessWidget {
         authController.initialsFor(role),
         authController.displayNameFor(role),
         authController.emailFor(role),
+        authController.avatarUrlFor(role),
       ),
     );
   }

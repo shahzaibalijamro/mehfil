@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../constants/app_endpoints.dart';
+import '../../constants/user_roles.dart';
 import '../../controllers/auth_controller.dart';
 import '../../theme/app_theme.dart';
 import 'widgets/auth_card.dart';
@@ -19,8 +20,10 @@ class HostOtpView extends StatefulWidget {
 
 class _HostOtpViewState extends State<HostOtpView> {
   String _enteredOtp = '';
+  bool _isVerifying = false;
+  bool _isResending = false;
 
-  void _verify(ThemeData theme) {
+  Future<void> _verify(ThemeData theme) async {
     if (_enteredOtp.trim().length < 6) {
       Get.snackbar(
         'Incomplete Code',
@@ -34,45 +37,65 @@ class _HostOtpViewState extends State<HostOtpView> {
       return;
     }
 
+    setState(() => _isVerifying = true);
     final authController = Get.find<AuthController>();
-    final verified = authController.verifyHostOtp(_enteredOtp);
-    if (!verified) {
+    final error = await authController.verifyHostOtp(_enteredOtp);
+    if (!mounted) return;
+    setState(() => _isVerifying = false);
+
+    if (error != null) {
       Get.snackbar(
-        'Invalid Code',
-        'The verification code does not match. Please try again.',
+        'Verification Failed',
+        error,
         snackPosition: SnackPosition.BOTTOM,
         backgroundColor: theme.colorScheme.error,
         colorText: Colors.white,
         margin: const EdgeInsets.all(16),
-        duration: const Duration(seconds: 2),
+        duration: const Duration(seconds: 3),
       );
       return;
     }
 
     Get.snackbar(
-      'Success',
-      'Verification complete! Please log in with your credentials.',
+      'Welcome to Mehfil!',
+      'Email verified. Logging you in...',
       snackPosition: SnackPosition.BOTTOM,
       backgroundColor: theme.colorScheme.primary,
       colorText: Colors.white,
       margin: const EdgeInsets.all(16),
       duration: const Duration(seconds: 2),
     );
-    Future.delayed(const Duration(milliseconds: 900), () {
-      Get.offAllNamed(AppEndpoints.hostLogin);
-    });
+    Get.offAllNamed(AppEndpoints.mainScreen, arguments: UserRole.host);
+  }
+
+  Future<void> _resend(ThemeData theme) async {
+    if (_isResending) return;
+    setState(() => _isResending = true);
+    final error = await Get.find<AuthController>().resendOtp();
+    if (!mounted) return;
+    setState(() => _isResending = false);
+
+    Get.snackbar(
+      error != null ? 'Resend Failed' : 'Code Resent',
+      error ?? 'A new 6-digit verification code has been sent to your email.',
+      snackPosition: SnackPosition.BOTTOM,
+      backgroundColor:
+          error != null ? theme.colorScheme.error : theme.colorScheme.secondary,
+      colorText: Colors.white,
+      margin: const EdgeInsets.all(16),
+      duration: const Duration(seconds: 3),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final customColors = context.customColors;
-    final authController = Get.find<AuthController>();
 
     return AuthScaffold(
       badgeText: 'HOST PANEL',
-      subtitle: 'Enter the 6-digit code we sent you.',
-      title: 'Verify your login',
+      subtitle: 'Enter the 6-digit code we sent to your email.',
+      title: 'Verify your email',
       body: AuthCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.center,
@@ -85,7 +108,8 @@ class _HostOtpViewState extends State<HostOtpView> {
             ),
             const SizedBox(height: 22),
             CustomButton(
-              text: 'Verify',
+              text: 'Verify & Continue',
+              isLoading: _isVerifying,
               onPressed: () => _verify(theme),
             ),
             const SizedBox(height: 16),
@@ -101,20 +125,9 @@ class _HostOtpViewState extends State<HostOtpView> {
                   ),
                 ),
                 GestureDetector(
-                  onTap: () {
-                    final newOtp = authController.resendOtp();
-                    Get.snackbar(
-                      'Code Resent',
-                      'Your new 6-digit verification code is $newOtp',
-                      snackPosition: SnackPosition.BOTTOM,
-                      backgroundColor: theme.colorScheme.secondary,
-                      colorText: Colors.white,
-                      margin: const EdgeInsets.all(16),
-                      duration: const Duration(seconds: 5),
-                    );
-                  },
+                  onTap: _isResending ? null : () => _resend(theme),
                   child: Text(
-                    'Resend code',
+                    _isResending ? 'Sending...' : 'Resend code',
                     style: GoogleFonts.poppins(
                       color: theme.colorScheme.primary,
                       fontSize: 13.5,
@@ -132,7 +145,7 @@ class _HostOtpViewState extends State<HostOtpView> {
       ),
       footerContent: Center(
         child: Text(
-          'Your account opens only after verification.',
+          'Your account opens immediately after verification.',
           style: GoogleFonts.poppins(
             color: customColors.textMuted,
             fontSize: 13.5,

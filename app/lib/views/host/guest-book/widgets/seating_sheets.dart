@@ -199,20 +199,32 @@ class SeatingSheets {
               // Submit Button
               CustomButton(
                 text: isEditing ? 'Save Changes' : 'Create Table',
-                onPressed: () {
+                onPressed: () async {
                   final name = controller.tableNameController.text.trim();
-                  final cap = int.tryParse(
+                  final cap =
+                      int.tryParse(
                         controller.seatCapacityController.text.trim(),
                       ) ??
                       8;
 
                   if (isEditing) {
-                    controller.updateTable(
+                    final error = await controller.updateTable(
                       tableToEdit.id,
                       name: name,
                       capacity: cap,
                       shape: controller.selectedTableShape.value,
                     );
+                    if (error != null) {
+                      Get.snackbar(
+                        'Update Failed',
+                        error,
+                        snackPosition: SnackPosition.BOTTOM,
+                        backgroundColor: theme.colorScheme.error,
+                        colorText: Colors.white,
+                        margin: const EdgeInsets.all(16),
+                      );
+                      return;
+                    }
                     Get.back();
                     Get.snackbar(
                       'Table Updated',
@@ -224,11 +236,22 @@ class SeatingSheets {
                       duration: const Duration(seconds: 2),
                     );
                   } else {
-                    controller.addTable(
+                    final error = await controller.addTable(
                       name: name,
                       capacity: cap,
                       shape: controller.selectedTableShape.value,
                     );
+                    if (error != null) {
+                      Get.snackbar(
+                        'Create Failed',
+                        error,
+                        snackPosition: SnackPosition.BOTTOM,
+                        backgroundColor: theme.colorScheme.error,
+                        colorText: Colors.white,
+                        margin: const EdgeInsets.all(16),
+                      );
+                      return;
+                    }
                     Get.back();
                     Get.snackbar(
                       'Table Created',
@@ -396,21 +419,34 @@ class SeatingSheets {
 
               CustomButton(
                 text: 'Generate Tables',
-                onPressed: () {
-                  final count = int.tryParse(
+                onPressed: () async {
+                  final count =
+                      int.tryParse(
                         controller.batchTableCountController.text.trim(),
                       ) ??
                       4;
-                  final cap = int.tryParse(
+                  final cap =
+                      int.tryParse(
                         controller.batchCapacityController.text.trim(),
                       ) ??
                       8;
 
-                  controller.batchAddTables(
+                  final error = await controller.batchAddTables(
                     count: count,
                     capacity: cap,
                     shape: controller.batchTableShape.value,
                   );
+                  if (error != null) {
+                    Get.snackbar(
+                      'Setup Failed',
+                      error,
+                      snackPosition: SnackPosition.BOTTOM,
+                      backgroundColor: theme.colorScheme.error,
+                      colorText: Colors.white,
+                      margin: const EdgeInsets.all(16),
+                    );
+                    return;
+                  }
                   Get.back();
                   Get.snackbar(
                     'Tables Generated',
@@ -560,7 +596,7 @@ class SeatingSheets {
 
                 return ListView.separated(
                   itemCount: unseated.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 10),
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
                   itemBuilder: (context, index) {
                     final guest = unseated[index];
                     final canFit = controller.canGuestFit(table, guest);
@@ -572,24 +608,30 @@ class SeatingSheets {
                       color: Colors.transparent,
                       child: InkWell(
                         onTap: canFit
-                            ? () {
-                                final success = controller.assignGuestToTable(
-                                  table.id,
-                                  guest.id,
-                                );
-                                if (success) {
-                                  Get.back();
+                            ? () async {
+                                final error = await controller
+                                    .assignGuestToTable(table.id, guest.id);
+                                if (error != null) {
                                   Get.snackbar(
-                                    'Guest Assigned',
-                                    '${guest.name} (${guest.partySize} seats) seated at ${table.name}',
+                                    'Assign Failed',
+                                    error,
                                     snackPosition: SnackPosition.BOTTOM,
-                                    backgroundColor:
-                                        theme.colorScheme.primary,
+                                    backgroundColor: theme.colorScheme.error,
                                     colorText: Colors.white,
                                     margin: const EdgeInsets.all(16),
-                                    duration: const Duration(seconds: 2),
                                   );
+                                  return;
                                 }
+                                Get.back();
+                                Get.snackbar(
+                                  'Guest Assigned',
+                                  '${guest.name} (${guest.partySize} seats) seated at ${table.name}',
+                                  snackPosition: SnackPosition.BOTTOM,
+                                  backgroundColor: theme.colorScheme.primary,
+                                  colorText: Colors.white,
+                                  margin: const EdgeInsets.all(16),
+                                  duration: const Duration(seconds: 2),
+                                );
                               }
                             : null,
                         borderRadius: BorderRadius.circular(14),
@@ -637,8 +679,7 @@ class SeatingSheets {
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.start,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
                                       guest.name,
@@ -730,9 +771,7 @@ class SeatingSheets {
     Get.dialog(
       AlertDialog(
         backgroundColor: customColors.cardBackground,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(
           'Delete ${table.name}?',
           style: GoogleFonts.poppins(
@@ -748,7 +787,10 @@ class SeatingSheets {
             color: customColors.textMuted,
           ),
         ),
-        actionsPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        actionsPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 12,
+        ),
         actions: [
           TextButton(
             onPressed: () => Get.back(),
@@ -761,14 +803,16 @@ class SeatingSheets {
             ),
           ),
           ElevatedButton(
-            onPressed: () {
-              controller.deleteTable(table.id);
+            onPressed: () async {
+              final error = await controller.deleteTable(table.id);
               Get.back();
               Get.snackbar(
-                'Table Deleted',
-                '${table.name} has been removed.',
+                error != null ? 'Delete Failed' : 'Table Deleted',
+                error ?? '${table.name} has been removed.',
                 snackPosition: SnackPosition.BOTTOM,
-                backgroundColor: theme.colorScheme.primary,
+                backgroundColor: error != null
+                    ? theme.colorScheme.error
+                    : theme.colorScheme.primary,
                 colorText: Colors.white,
                 margin: const EdgeInsets.all(16),
                 duration: const Duration(seconds: 2),
@@ -783,9 +827,7 @@ class SeatingSheets {
             ),
             child: Text(
               'Delete',
-              style: GoogleFonts.poppins(
-                fontWeight: FontWeight.w700,
-              ),
+              style: GoogleFonts.poppins(fontWeight: FontWeight.w700),
             ),
           ),
         ],

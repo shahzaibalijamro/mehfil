@@ -50,6 +50,58 @@ class EventInvitationDesign {
     );
   }
 
+  static Color parseHexColor(String? hex, Color fallback) {
+    if (hex == null || hex.trim().isEmpty) return fallback;
+    final clean = hex.trim().replaceFirst('#', '');
+    if (clean.length == 6) {
+      final val = int.tryParse('FF$clean', radix: 16);
+      if (val != null) return Color(val);
+    } else if (clean.length == 8) {
+      final val = int.tryParse(clean, radix: 16);
+      if (val != null) return Color(val);
+    }
+    return fallback;
+  }
+
+  static String toHexColor(Color color) {
+    final hex = color.toARGB32().toRadixString(16).padLeft(8, '0').toUpperCase();
+    return '#${hex.substring(2)}';
+  }
+
+  factory EventInvitationDesign.fromJson(Map<String, dynamic> json) {
+    return EventInvitationDesign(
+      templateName: (json['templateName'] ?? 'Classic Event Card').toString(),
+      bgColor: parseHexColor(
+        json['bgColor'] as String?,
+        const Color(0xFFFBF6EE),
+      ),
+      textColor: parseHexColor(
+        json['textColor'] as String?,
+        const Color(0xFF2D0F4E),
+      ),
+      fontFamily: (json['fontFamily'] ?? 'Great Vibes').toString(),
+      intro: (json['intro'] ?? '').toString(),
+      name1: (json['name1'] ?? '').toString(),
+      name2: (json['name2'] ?? '').toString(),
+      dateTime: (json['dateTime'] ?? '').toString(),
+      venue: (json['venue'] ?? '').toString(),
+      showDetails: json['showDetails'] as bool? ?? true,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'templateName': templateName,
+    'bgColor': toHexColor(bgColor),
+    'textColor': toHexColor(textColor),
+    'fontFamily': fontFamily,
+    'intro': intro,
+    'name1': name1,
+    'name2': name2,
+    'dateTime': dateTime,
+    'venue': venue,
+    'showDetails': showDetails,
+  };
+
   EventInvitationDesign copyWith({
     String? templateName,
     Color? bgColor,

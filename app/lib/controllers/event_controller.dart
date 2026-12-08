@@ -1,15 +1,51 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:image_picker/image_picker.dart';
 
+import '../constants/apis.dart';
 import '../models/event_invitation_design.dart';
-import 'auth_controller.dart';
+import '../services/api_client.dart';
+import '../services/cloudinary_upload_service.dart';
 import 'guest_book_controller.dart';
 
 class EventActivityItem {
+  final String id;
   final String activity;
   final String time;
 
-  const EventActivityItem({required this.activity, required this.time});
+  const EventActivityItem({
+    this.id = '',
+    required this.activity,
+    required this.time,
+  });
+
+  factory EventActivityItem.fromJson(Map<String, dynamic> json) {
+    return EventActivityItem(
+      id: (json['_id'] ?? json['id'] ?? '').toString(),
+      activity: (json['activity'] ?? '').toString(),
+      time: (json['time'] ?? '').toString(),
+    );
+  }
+}
+
+class EventPhotoItem {
+  final String id;
+  final String url;
+  final String publicId;
+
+  const EventPhotoItem({
+    required this.id,
+    required this.url,
+    required this.publicId,
+  });
+
+  factory EventPhotoItem.fromJson(Map<String, dynamic> json) {
+    return EventPhotoItem(
+      id: (json['_id'] ?? json['id'] ?? '').toString(),
+      url: (json['url'] ?? '').toString(),
+      publicId: (json['publicId'] ?? '').toString(),
+    );
+  }
 }
 
 class AppEvent {
@@ -33,7 +69,7 @@ class AppEvent {
   final Color badgeTextColor;
   final Color guestBannerColor;
   final List<EventActivityItem> activities;
-  final List<String> photoPaths;
+  final List<EventPhotoItem> photos;
   final EventInvitationDesign? invitationDesign;
 
   const AppEvent({
@@ -57,13 +93,90 @@ class AppEvent {
     required this.badgeTextColor,
     required this.guestBannerColor,
     required this.activities,
-    this.photoPaths = const [],
+    this.photos = const [],
     this.invitationDesign,
   });
+
+  List<String> get photoPaths => photos.map((p) => p.url).toList();
 
   String get formattedFullDate => '$day ${_fullMonthName(month)} $year';
 
   String get formattedShortDate => '$day ${_titleCaseMonth(month)} $year';
+
+  static const List<String> _monthAbbrs = [
+    'JAN',
+    'FEB',
+    'MAR',
+    'APR',
+    'MAY',
+    'JUN',
+    'JUL',
+    'AUG',
+    'SEP',
+    'OCT',
+    'NOV',
+    'DEC',
+  ];
+
+  factory AppEvent.fromJson(Map<String, dynamic> json) {
+    final rawDate = (json['eventDate'] ?? '').toString();
+    final parsedDate = DateTime.tryParse(rawDate)?.toLocal() ?? DateTime.now();
+
+    final rawActivities = json['activities'];
+    final activities = rawActivities is List
+        ? rawActivities
+              .whereType<Map<String, dynamic>>()
+              .map(EventActivityItem.fromJson)
+              .toList()
+        : <EventActivityItem>[];
+
+    final rawPhotos = json['photos'];
+    final photos = rawPhotos is List
+        ? rawPhotos
+              .whereType<Map<String, dynamic>>()
+              .map(EventPhotoItem.fromJson)
+              .toList()
+        : <EventPhotoItem>[];
+
+    final rawDesign = json['invitationDesign'];
+    final invitationDesign = rawDesign is Map<String, dynamic>
+        ? EventInvitationDesign.fromJson(rawDesign)
+        : null;
+
+    return AppEvent(
+      id: (json['_id'] ?? json['id'] ?? '').toString(),
+      title: (json['title'] ?? '').toString(),
+      hostName: (json['hostName'] ?? '').toString(),
+      email: (json['email'] ?? '').toString(),
+      phone: (json['phone'] ?? '').toString(),
+      day: parsedDate.day.toString().padLeft(2, '0'),
+      month: _monthAbbrs[(parsedDate.month - 1).clamp(0, 11)],
+      year: parsedDate.year.toString(),
+      eventDate: parsedDate,
+      timings: (json['timings'] ?? '7:00 PM – 11:30 PM').toString(),
+      venue: (json['venue'] ?? 'Grand Celebration Hall').toString(),
+      latitude: (json['latitude'] as num?)?.toDouble(),
+      longitude: (json['longitude'] as num?)?.toDouble(),
+      totalGuests: (json['totalGuests'] as num?)?.toInt() ?? 0,
+      guestsPerTable: (json['guestsPerTable'] as num?)?.toInt() ?? 8,
+      tablesCount: (json['tablesCount'] as num?)?.toInt() ?? 0,
+      badgeBackgroundColor: EventInvitationDesign.parseHexColor(
+        json['badgeBackgroundColor'] as String?,
+        const Color(0xFFEDE4F7),
+      ),
+      badgeTextColor: EventInvitationDesign.parseHexColor(
+        json['badgeTextColor'] as String?,
+        const Color(0xFF561A83),
+      ),
+      guestBannerColor: EventInvitationDesign.parseHexColor(
+        json['guestBannerColor'] as String?,
+        const Color(0xFFEBD9FA),
+      ),
+      activities: activities,
+      photos: photos,
+      invitationDesign: invitationDesign,
+    );
+  }
 
   AppEvent copyWith({
     String? title,
@@ -82,7 +195,7 @@ class AppEvent {
     int? guestsPerTable,
     int? tablesCount,
     List<EventActivityItem>? activities,
-    List<String>? photoPaths,
+    List<EventPhotoItem>? photos,
     EventInvitationDesign? invitationDesign,
   }) {
     return AppEvent(
@@ -106,7 +219,7 @@ class AppEvent {
       badgeTextColor: badgeTextColor,
       guestBannerColor: guestBannerColor,
       activities: activities ?? this.activities,
-      photoPaths: photoPaths ?? this.photoPaths,
+      photos: photos ?? this.photos,
       invitationDesign: invitationDesign ?? this.invitationDesign,
     );
   }
@@ -136,22 +249,10 @@ class AppEvent {
   }
 }
 
-class _EventPalette {
-  final Color badgeBg;
-  final Color badgeText;
-  final Color guestBanner;
-
-  const _EventPalette(this.badgeBg, this.badgeText, this.guestBanner);
-}
-
 class EventController extends GetxController {
   final RxList<AppEvent> events = <AppEvent>[].obs;
-
-  static const List<_EventPalette> _palettes = [
-    _EventPalette(Color(0xFFEDE4F7), Color(0xFF561A83), Color(0xFFEBD9FA)),
-    _EventPalette(Color(0xFFFBEFD6), Color(0xFF561A83), Color(0xFFFAEBBE)),
-    _EventPalette(Color(0xFFE0F4E8), Color(0xFF386641), Color(0xFFDDF3E6)),
-  ];
+  final RxBool isLoading = false.obs;
+  final RxnString errorMessage = RxnString();
 
   static const List<String> _monthAbbrs = [
     'JAN',
@@ -171,7 +272,45 @@ class EventController extends GetxController {
   AppEvent? getById(String id) =>
       events.firstWhereOrNull((event) => event.id == id);
 
-  AppEvent createEvent({
+  void clearAll() {
+    events.clear();
+    errorMessage.value = null;
+    isLoading.value = false;
+  }
+
+  void _upsertEvent(AppEvent updated) {
+    final index = events.indexWhere((e) => e.id == updated.id);
+    if (index == -1) {
+      events.add(updated);
+    } else {
+      events[index] = updated;
+    }
+    events.refresh();
+  }
+
+  Future<void> fetchEvents() async {
+    if (!ApiClient.instance.hasTokens) return;
+    isLoading.value = true;
+    errorMessage.value = null;
+    try {
+      final res = await ApiClient.instance.get(APIENDPOINTS.events);
+      final data = res['data'] as Map<String, dynamic>?;
+      final rawList = data?['events'] as List<dynamic>? ?? const [];
+      final loaded = rawList
+          .whereType<Map<String, dynamic>>()
+          .map(AppEvent.fromJson)
+          .toList();
+      events.assignAll(loaded);
+    } on ApiException catch (e) {
+      errorMessage.value = e.message;
+    } catch (_) {
+      errorMessage.value = 'Unable to load events.';
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  Future<AppEvent?> createEvent({
     required String hostName,
     required String email,
     required String phone,
@@ -182,7 +321,7 @@ class EventController extends GetxController {
     String? venue,
     double? latitude,
     double? longitude,
-  }) {
+  }) async {
     final parsedDate = DateTime(
       eventDate.year,
       eventDate.month,
@@ -191,79 +330,149 @@ class EventController extends GetxController {
       0,
     );
 
-    final safeGuests = totalGuests > 0 ? totalGuests : 0;
-    final safePerTable = guestsPerTable > 0 ? guestsPerTable : 8;
-    final tablesCount = safeGuests > 0 ? (safeGuests / safePerTable).ceil() : 0;
-
-    final palette = _palettes[events.length % _palettes.length];
-    final cleanHostName = hostName.trim().isNotEmpty
-        ? hostName.trim()
-        : (Get.isRegistered<AuthController>()
-              ? Get.find<AuthController>().registeredHostName
-              : 'Host User');
-
-    final event = AppEvent(
-      id: 'evt-${DateTime.now().millisecondsSinceEpoch}',
-      title: functionType,
-      hostName: cleanHostName,
-      email: email.trim(),
-      phone: phone.trim(),
-      day: parsedDate.day.toString().padLeft(2, '0'),
-      month: _monthAbbrs[parsedDate.month - 1],
-      year: parsedDate.year.toString(),
-      eventDate: parsedDate,
-      timings: '7:00 PM – 11:30 PM',
-      venue: (venue != null && venue.trim().isNotEmpty)
-          ? venue.trim()
-          : 'Grand Celebration Hall',
-      latitude: latitude,
-      longitude: longitude,
-      totalGuests: safeGuests,
-      guestsPerTable: safePerTable,
-      tablesCount: tablesCount,
-      badgeBackgroundColor: palette.badgeBg,
-      badgeTextColor: palette.badgeText,
-      guestBannerColor: palette.guestBanner,
-      activities: _defaultActivitiesFor(functionType),
+    final res = await ApiClient.instance.post(
+      APIENDPOINTS.events,
+      body: {
+        'title': functionType,
+        'hostName': hostName.trim(),
+        if (email.trim().isNotEmpty) 'email': email.trim(),
+        'phone': phone.trim(),
+        'eventDate': parsedDate.toUtc().toIso8601String(),
+        'totalGuests': totalGuests > 0 ? totalGuests : 0,
+        'guestsPerTable': guestsPerTable > 0 ? guestsPerTable : 8,
+        if (venue != null && venue.trim().isNotEmpty) 'venue': venue.trim(),
+        'latitude': ?latitude,
+        'longitude': ?longitude,
+      },
     );
 
-    events.add(event);
+    final data = res['data'] as Map<String, dynamic>?;
+    final eventJson = data?['event'] as Map<String, dynamic>?;
+    if (eventJson == null) return null;
 
-    if (tablesCount > 0 && Get.isRegistered<GuestBookController>()) {
-      Get.find<GuestBookController>().seedTablesIfEmpty(
-        count: tablesCount,
-        capacity: safePerTable,
-      );
+    final created = AppEvent.fromJson(eventJson);
+    _upsertEvent(created);
+
+    if (Get.isRegistered<GuestBookController>()) {
+      await Get.find<GuestBookController>().loadForEvent(created.id);
     }
 
-    return event;
+    return created;
   }
 
-  void updateEvent({
+  Future<String?> updateEvent({
     required String id,
     required String eventDateText,
     required String timings,
     required String location,
     required int guests,
     required int tables,
-  }) {
-    final index = events.indexWhere((e) => e.id == id);
-    if (index == -1) return;
+  }) async {
+    final old = getById(id);
+    if (old == null) return 'Event not found.';
 
-    final old = events[index];
     final parsedDate = _parseDateString(eventDateText, fallback: old.eventDate);
 
-    events[index] = old.copyWith(
-      day: parsedDate.day.toString().padLeft(2, '0'),
-      month: _monthAbbrs[parsedDate.month - 1],
-      year: parsedDate.year.toString(),
-      eventDate: parsedDate,
-      timings: timings.trim().isNotEmpty ? timings.trim() : old.timings,
-      venue: location.trim().isNotEmpty ? location.trim() : old.venue,
-      totalGuests: guests >= 0 ? guests : old.totalGuests,
-      tablesCount: tables >= 0 ? tables : old.tablesCount,
-    );
-    events.refresh();
+    try {
+      final res = await ApiClient.instance.patch(
+        APIENDPOINTS.eventById(id),
+        body: {
+          'eventDate': parsedDate.toUtc().toIso8601String(),
+          if (timings.trim().isNotEmpty) 'timings': timings.trim(),
+          if (location.trim().isNotEmpty) 'venue': location.trim(),
+          'totalGuests': guests >= 0 ? guests : old.totalGuests,
+          'tablesCount': tables >= 0 ? tables : old.tablesCount,
+        },
+      );
+      final data = res['data'] as Map<String, dynamic>?;
+      final eventJson = data?['event'] as Map<String, dynamic>?;
+      if (eventJson != null) {
+        _upsertEvent(AppEvent.fromJson(eventJson));
+      }
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Could not update event.';
+    }
+  }
+
+  Future<String?> deleteEvent(String id) async {
+    try {
+      await ApiClient.instance.delete(APIENDPOINTS.eventById(id));
+      events.removeWhere((e) => e.id == id);
+      events.refresh();
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Could not delete event.';
+    }
+  }
+
+  Future<String?> addActivity(
+    String eventId, {
+    required String activity,
+    required String time,
+  }) async {
+    try {
+      final res = await ApiClient.instance.post(
+        APIENDPOINTS.eventActivities(eventId),
+        body: {'activity': activity.trim(), 'time': time.trim()},
+      );
+      final data = res['data'] as Map<String, dynamic>?;
+      final eventJson = data?['event'] as Map<String, dynamic>?;
+      if (eventJson != null) {
+        _upsertEvent(AppEvent.fromJson(eventJson));
+      }
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Could not add activity.';
+    }
+  }
+
+  Future<String?> updateActivity(
+    String eventId,
+    String activityId, {
+    required String activity,
+    required String time,
+  }) async {
+    try {
+      final res = await ApiClient.instance.patch(
+        APIENDPOINTS.eventActivityById(eventId, activityId),
+        body: {'activity': activity.trim(), 'time': time.trim()},
+      );
+      final data = res['data'] as Map<String, dynamic>?;
+      final eventJson = data?['event'] as Map<String, dynamic>?;
+      if (eventJson != null) {
+        _upsertEvent(AppEvent.fromJson(eventJson));
+      }
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Could not update activity.';
+    }
+  }
+
+  Future<String?> deleteActivity(String eventId, String activityId) async {
+    try {
+      final res = await ApiClient.instance.delete(
+        APIENDPOINTS.eventActivityById(eventId, activityId),
+      );
+      final data = res['data'] as Map<String, dynamic>?;
+      final eventJson = data?['event'] as Map<String, dynamic>?;
+      if (eventJson != null) {
+        _upsertEvent(AppEvent.fromJson(eventJson));
+      }
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Could not delete activity.';
+    }
   }
 
   void updateHostNameForEvents(String newHostName) {
@@ -275,50 +484,81 @@ class EventController extends GetxController {
     events.refresh();
   }
 
-  /// Appends new unique gallery photo paths to the event and notifies listeners.
-  void addPhotosToEvent(String id, List<String> paths) {
-    final index = events.indexWhere((e) => e.id == id);
-    if (index == -1) return;
+  Future<int> uploadAndAddPhotos(String eventId, List<XFile> files) async {
+    if (files.isEmpty) return 0;
 
-    final cleaned = paths
-        .map((p) => p.trim())
-        .where((p) => p.isNotEmpty)
-        .toList();
-    if (cleaned.isEmpty) return;
-
-    final existing = events[index].photoPaths;
-    final updated = <String>[...existing];
-    for (final path in cleaned) {
-      if (!updated.contains(path)) {
-        updated.add(path);
-      }
+    final uploaded = <CloudinaryUploadedAsset>[];
+    for (final file in files) {
+      final asset = await CloudinaryUploadService.uploadImage(
+        file: file,
+        purpose: 'event_photo',
+        eventId: eventId,
+      );
+      uploaded.add(asset);
     }
-    if (updated.length == existing.length) return;
 
-    events[index] = events[index].copyWith(photoPaths: updated);
-    events.refresh();
+    final previousCount = getById(eventId)?.photos.length ?? 0;
+
+    final res = await ApiClient.instance.post(
+      APIENDPOINTS.eventPhotos(eventId),
+      body: {'photos': uploaded.map((a) => a.toJson()).toList()},
+    );
+
+    final data = res['data'] as Map<String, dynamic>?;
+    final eventJson = data?['event'] as Map<String, dynamic>?;
+    if (eventJson != null) {
+      final updated = AppEvent.fromJson(eventJson);
+      _upsertEvent(updated);
+      return (updated.photos.length - previousCount).clamp(0, uploaded.length);
+    }
+    return uploaded.length;
   }
 
-  /// Removes the photo at [photoIndex] from the event immediately.
-  void removePhotoFromEvent(String id, int photoIndex) {
-    final index = events.indexWhere((e) => e.id == id);
-    if (index == -1) return;
-
-    final existing = events[index].photoPaths;
-    if (photoIndex < 0 || photoIndex >= existing.length) return;
-
-    final updated = List<String>.from(existing)..removeAt(photoIndex);
-    events[index] = events[index].copyWith(photoPaths: updated);
-    events.refresh();
+  Future<String?> removePhotoFromEvent(String eventId, int photoIndex) async {
+    final existing = getById(eventId);
+    if (existing == null ||
+        photoIndex < 0 ||
+        photoIndex >= existing.photos.length) {
+      return 'Photo not found.';
+    }
+    final photoId = existing.photos[photoIndex].id;
+    try {
+      final res = await ApiClient.instance.delete(
+        APIENDPOINTS.eventPhotoById(eventId, photoId),
+      );
+      final data = res['data'] as Map<String, dynamic>?;
+      final eventJson = data?['event'] as Map<String, dynamic>?;
+      if (eventJson != null) {
+        _upsertEvent(AppEvent.fromJson(eventJson));
+      }
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Could not remove photo.';
+    }
   }
 
-  /// Saves a customized invitation card design onto the target event.
-  void setEventInvitationDesign(String eventId, EventInvitationDesign design) {
-    final index = events.indexWhere((e) => e.id == eventId);
-    if (index == -1) return;
-
-    events[index] = events[index].copyWith(invitationDesign: design);
-    events.refresh();
+  Future<String?> setEventInvitationDesign(
+    String eventId,
+    EventInvitationDesign design,
+  ) async {
+    try {
+      final res = await ApiClient.instance.put(
+        APIENDPOINTS.eventInvitation(eventId),
+        body: design.toJson(),
+      );
+      final data = res['data'] as Map<String, dynamic>?;
+      final eventJson = data?['event'] as Map<String, dynamic>?;
+      if (eventJson != null) {
+        _upsertEvent(AppEvent.fromJson(eventJson));
+      }
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Could not save invitation design.';
+    }
   }
 
   EventInvitationDesign effectiveInvitationDesign(AppEvent event) {
@@ -370,31 +610,5 @@ class EventController extends GetxController {
   DateTime _safeDate(int year, int month, int day) {
     final maxDays = DateTime(year, month + 1, 0).day;
     return DateTime(year, month, day.clamp(1, maxDays), 19, 0);
-  }
-
-  List<EventActivityItem> _defaultActivitiesFor(String functionType) {
-    switch (functionType) {
-      case 'Wedding':
-        return const [
-          EventActivityItem(activity: 'Guest Arrival & Welcome', time: '7:00 PM'),
-          EventActivityItem(activity: 'Nikah / Ceremony & Dinner', time: '8:30 PM'),
-        ];
-      case 'Birthday':
-        return const [
-          EventActivityItem(activity: 'Welcome & Games', time: '6:00 PM'),
-          EventActivityItem(activity: 'Cake Cutting & Dinner', time: '8:00 PM'),
-        ];
-      default:
-        return [
-          EventActivityItem(
-            activity: '$functionType Opening Reception',
-            time: '7:00 PM',
-          ),
-          const EventActivityItem(
-            activity: 'Main Program & Dinner',
-            time: '8:30 PM',
-          ),
-        ];
-    }
   }
 }

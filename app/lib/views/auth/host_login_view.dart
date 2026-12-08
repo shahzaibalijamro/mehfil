@@ -10,6 +10,7 @@ import 'widgets/auth_card.dart';
 import 'widgets/auth_scaffold.dart';
 import 'widgets/custom_button.dart';
 import 'widgets/custom_text_field.dart';
+import 'widgets/forgot_password_sheet.dart';
 import 'widgets/role_switch_button.dart';
 
 class HostLoginView extends StatefulWidget {
@@ -22,12 +23,63 @@ class HostLoginView extends StatefulWidget {
 class _HostLoginViewState extends State<HostLoginView> {
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
+  bool _isLoggingIn = false;
 
   @override
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
+  }
+
+  Future<void> _submitLogin(ThemeData theme) async {
+    final email = _emailController.text.trim();
+    final password = _passwordController.text;
+
+    if (email.isEmpty || password.isEmpty) {
+      Get.snackbar(
+        'Login Required',
+        'Please enter your email and password.',
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: theme.colorScheme.error,
+        colorText: Colors.white,
+        margin: const EdgeInsets.all(16),
+        duration: const Duration(seconds: 2),
+      );
+      return;
+    }
+
+    setState(() => _isLoggingIn = true);
+    final error = await Get.find<AuthController>().loginHost(
+      email: email,
+      password: password,
+    );
+    if (!mounted) return;
+    setState(() => _isLoggingIn = false);
+
+    if (error != null) {
+      Get.snackbar(
+        'Login Failed',
+        error,
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: theme.colorScheme.error,
+        colorText: Colors.white,
+        margin: const EdgeInsets.all(16),
+        duration: const Duration(seconds: 3),
+      );
+      return;
+    }
+
+    Get.snackbar(
+      'Host Logged In',
+      'Welcome back to Host Panel!',
+      snackPosition: SnackPosition.BOTTOM,
+      backgroundColor: theme.colorScheme.primary,
+      colorText: Colors.white,
+      margin: const EdgeInsets.all(16),
+      duration: const Duration(seconds: 2),
+    );
+    Get.offAllNamed(AppEndpoints.mainScreen, arguments: UserRole.host);
   }
 
   @override
@@ -55,23 +107,17 @@ class _HostLoginViewState extends State<HostLoginView> {
               label: 'Password',
               hint: '••••••••',
               isPassword: true,
-              textInputAction: TextInputAction.next,
+              textInputAction: TextInputAction.done,
               controller: _passwordController,
             ),
             const SizedBox(height: 8),
             Align(
               alignment: Alignment.centerRight,
               child: TextButton(
-                onPressed: () {
-                  Get.snackbar(
-                    'Password Reset',
-                    'Password reset instructions sent to your email.',
-                    snackPosition: SnackPosition.BOTTOM,
-                    backgroundColor: theme.colorScheme.secondary,
-                    colorText: Colors.white,
-                    margin: const EdgeInsets.all(16),
-                  );
-                },
+                onPressed: () => ForgotPasswordSheet.show(
+                  context,
+                  initialEmail: _emailController.text.trim(),
+                ),
                 style: TextButton.styleFrom(
                   padding: EdgeInsets.zero,
                   minimumSize: Size.zero,
@@ -90,59 +136,10 @@ class _HostLoginViewState extends State<HostLoginView> {
               ),
             ),
             const SizedBox(height: 8),
-
             CustomButton(
               text: 'Log in',
-              onPressed: () {
-                final email = _emailController.text.trim();
-                final password = _passwordController.text;
-
-                if (email.isEmpty || password.isEmpty) {
-                  Get.snackbar(
-                    'Login Required',
-                    'Please enter your email and password.',
-                    snackPosition: SnackPosition.BOTTOM,
-                    backgroundColor: theme.colorScheme.error,
-                    colorText: Colors.white,
-                    margin: const EdgeInsets.all(16),
-                    duration: const Duration(seconds: 2),
-                  );
-                  return;
-                }
-
-                final error = Get.find<AuthController>().loginHost(
-                  email: email,
-                  password: password,
-                );
-                if (error != null) {
-                  Get.snackbar(
-                    'Login Failed',
-                    error,
-                    snackPosition: SnackPosition.BOTTOM,
-                    backgroundColor: theme.colorScheme.error,
-                    colorText: Colors.white,
-                    margin: const EdgeInsets.all(16),
-                    duration: const Duration(seconds: 2),
-                  );
-                  return;
-                }
-
-                Get.snackbar(
-                  'Host Logged In',
-                  'Welcome back to Host Panel!',
-                  snackPosition: SnackPosition.BOTTOM,
-                  backgroundColor: theme.colorScheme.primary,
-                  colorText: Colors.white,
-                  margin: const EdgeInsets.all(16),
-                  duration: const Duration(seconds: 2),
-                );
-                Future.delayed(const Duration(milliseconds: 500), () {
-                  Get.offAllNamed(
-                    AppEndpoints.mainScreen,
-                    arguments: UserRole.host,
-                  );
-                });
-              },
+              isLoading: _isLoggingIn,
+              onPressed: () => _submitLogin(theme),
             ),
             const SizedBox(height: 8),
             RoleSwitchButton(

@@ -48,6 +48,7 @@ class _CreateEventViewState extends State<CreateEventView> {
   String _selectedFunctionType = 'Wedding';
   DateTime? _selectedDate;
   LatLng? _selectedLocation;
+  bool _isCreating = false;
   final List<String> _functionTypes = [
     'Wedding',
     'Birthday',
@@ -127,7 +128,7 @@ class _CreateEventViewState extends State<CreateEventView> {
     });
   }
 
-  void _createEvent() {
+  Future<void> _createEvent() async {
     final theme = Theme.of(context);
     final hostName = _hostNameController.text.trim();
 
@@ -152,29 +153,48 @@ class _CreateEventViewState extends State<CreateEventView> {
         int.tryParse(_guestsPerTableController.text.trim()) ?? 8;
     final venue = _venueController.text.trim();
 
-    Get.find<EventController>().createEvent(
-      hostName: hostName,
-      email: _emailController.text.trim(),
-      phone: _phoneController.text.trim(),
-      eventDate: _selectedDate!,
-      totalGuests: totalGuests,
-      guestsPerTable: guestsPerTable,
-      functionType: _selectedFunctionType,
-      venue: venue.isEmpty ? null : venue,
-      latitude: _selectedLocation?.latitude,
-      longitude: _selectedLocation?.longitude,
-    );
+    setState(() => _isCreating = true);
+    try {
+      await Get.find<EventController>().createEvent(
+        hostName: hostName,
+        email: _emailController.text.trim(),
+        phone: _phoneController.text.trim(),
+        eventDate: _selectedDate!,
+        totalGuests: totalGuests,
+        guestsPerTable: guestsPerTable,
+        functionType: _selectedFunctionType,
+        venue: venue.isEmpty ? null : venue,
+        latitude: _selectedLocation?.latitude,
+        longitude: _selectedLocation?.longitude,
+      );
 
-    Get.back();
-    Get.snackbar(
-      'Event Created',
-      'Event details saved successfully!',
-      snackPosition: SnackPosition.BOTTOM,
-      backgroundColor: theme.colorScheme.primary,
-      colorText: Colors.white,
-      margin: const EdgeInsets.all(16),
-      duration: const Duration(seconds: 2),
-    );
+      if (!mounted) return;
+      Get.back();
+      Get.snackbar(
+        'Event Created',
+        'Event details saved successfully!',
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: theme.colorScheme.primary,
+        colorText: Colors.white,
+        margin: const EdgeInsets.all(16),
+        duration: const Duration(seconds: 2),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      Get.snackbar(
+        'Create Failed',
+        e.toString(),
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: theme.colorScheme.error,
+        colorText: Colors.white,
+        margin: const EdgeInsets.all(16),
+        duration: const Duration(seconds: 3),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isCreating = false);
+      }
+    }
   }
 
   @override
@@ -349,6 +369,7 @@ class _CreateEventViewState extends State<CreateEventView> {
                   // Create event button
                   CustomButton(
                     text: 'Create event',
+                    isLoading: _isCreating,
                     onPressed: _createEvent,
                   ),
                   const SizedBox(height: 24),

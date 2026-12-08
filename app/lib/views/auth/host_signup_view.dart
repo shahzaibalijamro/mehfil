@@ -24,6 +24,8 @@ class _HostSignupViewState extends State<HostSignupView> {
   final TextEditingController _confirmPasswordController =
       TextEditingController();
 
+  bool _isSubmitting = false;
+
   @override
   void dispose() {
     _fullNameController.dispose();
@@ -41,11 +43,11 @@ class _HostSignupViewState extends State<HostSignupView> {
       backgroundColor: theme.colorScheme.error,
       colorText: Colors.white,
       margin: const EdgeInsets.all(16),
-      duration: const Duration(seconds: 2),
+      duration: const Duration(seconds: 3),
     );
   }
 
-  void _submitSignup(ThemeData theme) {
+  Future<void> _submitSignup(ThemeData theme) async {
     final fullName = _fullNameController.text.trim();
     final email = _emailController.text.trim();
     final password = _passwordController.text;
@@ -59,8 +61,8 @@ class _HostSignupViewState extends State<HostSignupView> {
       _showError(theme, 'Please enter a valid email address.');
       return;
     }
-    if (password.length < 8) {
-      _showError(theme, 'Password must be at least 8 characters.');
+    if (password.length < 6) {
+      _showError(theme, 'Password must be at least 6 characters.');
       return;
     }
     if (password != confirmPassword) {
@@ -68,21 +70,28 @@ class _HostSignupViewState extends State<HostSignupView> {
       return;
     }
 
-    final authController = Get.find<AuthController>();
-    final otp = authController.startHostSignup(
+    setState(() => _isSubmitting = true);
+    final error = await Get.find<AuthController>().startHostSignup(
       fullName: fullName,
       email: email,
       password: password,
     );
+    if (!mounted) return;
+    setState(() => _isSubmitting = false);
+
+    if (error != null) {
+      _showError(theme, error);
+      return;
+    }
 
     Get.snackbar(
       'Verification Code Sent',
-      'Your 6-digit OTP code is $otp',
+      'We sent a 6-digit verification code to $email.',
       snackPosition: SnackPosition.BOTTOM,
       backgroundColor: theme.colorScheme.primary,
       colorText: Colors.white,
       margin: const EdgeInsets.all(16),
-      duration: const Duration(seconds: 5),
+      duration: const Duration(seconds: 3),
     );
 
     Get.toNamed(AppEndpoints.hostOtp);
@@ -101,44 +110,45 @@ class _HostSignupViewState extends State<HostSignupView> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-          CustomTextField(
-            label: 'Full name',
-            hint: 'Your full name',
-            keyboardType: TextInputType.name,
-            textInputAction: TextInputAction.next,
-            controller: _fullNameController,
-          ),
-          const SizedBox(height: 16),
-          CustomTextField(
-            label: 'Email',
-            hint: 'name@email.com',
-            keyboardType: TextInputType.emailAddress,
-            textInputAction: TextInputAction.next,
-            controller: _emailController,
-          ),
-          const SizedBox(height: 16),
-          CustomTextField(
-            label: 'Password',
-            hint: '••••••••',
-            isPassword: true,
-            textInputAction: TextInputAction.next,
-            controller: _passwordController,
-          ),
-          const SizedBox(height: 16),
-          CustomTextField(
-            label: 'Confirm password',
-            hint: '••••••••',
-            isPassword: true,
-            textInputAction: TextInputAction.done,
-            controller: _confirmPasswordController,
-          ),
-          const SizedBox(height: 16),
-          CustomButton(
-            text: 'Sign up',
-            onPressed: () => _submitSignup(theme),
-          ),
-        ],
-      ),
+            CustomTextField(
+              label: 'Full name',
+              hint: 'Your full name',
+              keyboardType: TextInputType.name,
+              textInputAction: TextInputAction.next,
+              controller: _fullNameController,
+            ),
+            const SizedBox(height: 16),
+            CustomTextField(
+              label: 'Email',
+              hint: 'name@email.com',
+              keyboardType: TextInputType.emailAddress,
+              textInputAction: TextInputAction.next,
+              controller: _emailController,
+            ),
+            const SizedBox(height: 16),
+            CustomTextField(
+              label: 'Password',
+              hint: '••••••••',
+              isPassword: true,
+              textInputAction: TextInputAction.next,
+              controller: _passwordController,
+            ),
+            const SizedBox(height: 16),
+            CustomTextField(
+              label: 'Confirm password',
+              hint: '••••••••',
+              isPassword: true,
+              textInputAction: TextInputAction.done,
+              controller: _confirmPasswordController,
+            ),
+            const SizedBox(height: 16),
+            CustomButton(
+              text: 'Sign up',
+              isLoading: _isSubmitting,
+              onPressed: () => _submitSignup(theme),
+            ),
+          ],
+        ),
       ),
       footerContent: Row(
         mainAxisAlignment: MainAxisAlignment.center,

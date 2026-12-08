@@ -18,7 +18,7 @@ class AppHeader extends StatelessWidget {
   final double bottomPadding;
   final int? titleMaxLines;
 
-  AppHeader({
+  const AppHeader({
     super.key,
     this.badgeText,
     this.badgeBackgroundColor,
@@ -70,134 +70,133 @@ class AppHeader extends StatelessWidget {
 
               // Header Content
               Padding(
-                padding: EdgeInsets.fromLTRB(
-                  20,
-                  20,
-                  20,
-                  bottomPadding,
-                ),
+                padding: EdgeInsets.fromLTRB(20, 20, 20, bottomPadding),
                 child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (canPop) ...[
-                            IconButton(
-                              padding: EdgeInsets.zero,
-                              constraints: const BoxConstraints(),
-                              icon: const Icon(
-                                Icons.arrow_back_ios_new_rounded,
-                                color: Colors.white,
-                                size: 20,
-                              ),
-                              onPressed: () => Navigator.of(context).pop(),
-                            ),
-                            const SizedBox(width: 10),
-                          ],
-                          if (hasBadge)
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 6,
-                              ),
-                              decoration: BoxDecoration(
-                                color: badgeBackgroundColor ??
-                                    customColors.badgeBackground,
-                                borderRadius: BorderRadius.circular(16),
-                              ),
-                              child: Text(
-                                badgeText!.toUpperCase(),
-                                style: GoogleFonts.plusJakartaSans(
-                                  color: badgeTextColor ??
-                                      customColors.badgeText,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 0.8,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (canPop) ...[
+                              IconButton(
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(),
+                                icon: const Icon(
+                                  Icons.arrow_back_ios_new_rounded,
+                                  color: Colors.white,
+                                  size: 20,
                                 ),
+                                onPressed: () => Navigator.of(context).pop(),
                               ),
-                            )
-                          else
-                            const SizedBox(height: 28),
-                        ],
-                      ),
-                      if (avatarInitials != null && avatarInitials!.isNotEmpty)
-                        Container(
-                          width: 36,
-                          height: 36,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: badgeBackgroundColor ??
-                                customColors.badgeBackground,
-                          ),
-                          child: Text(
-                            avatarInitials!.toUpperCase(),
-                            style: GoogleFonts.plusJakartaSans(
-                              color: badgeTextColor ?? customColors.badgeText,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                        )
-                      else
-                        const SizedBox(height: 36),
-                    ],
-                  ),
-                  if (subtitle != null && subtitle!.isNotEmpty) ...[
-                    Text(
-                      subtitle!,
-                      style: GoogleFonts.plusJakartaSans(
-                        color: AppColors.badgeSubtitle,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w400,
-                        height: 1,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 2),
-                  ],
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          title,
-                          style: GoogleFonts.plusJakartaSans(
-                            color: Colors.white,
-                            fontSize: 26,
-                            fontWeight: FontWeight.w800,
-                            height: 1.25,
-                          ),
-                          maxLines: titleMaxLines,
-                          overflow: titleMaxLines != null
-                              ? TextOverflow.ellipsis
-                              : null,
+                              const SizedBox(width: 10),
+                            ],
+                            if (hasBadge)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 6,
+                                ),
+                                decoration: BoxDecoration(
+                                  color:
+                                      badgeBackgroundColor ??
+                                      customColors.badgeBackground,
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                                child: Text(
+                                  badgeText!.toUpperCase(),
+                                  style: GoogleFonts.plusJakartaSans(
+                                    color:
+                                        badgeTextColor ??
+                                        customColors.badgeText,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 0.8,
+                                  ),
+                                ),
+                              )
+                            else
+                              const SizedBox(height: 28),
+                          ],
                         ),
-                      ),
-                      if (action != null) ...[
-                        const SizedBox(width: 12),
-                        action!,
+                        if (avatarInitials != null &&
+                            avatarInitials!.isNotEmpty)
+                          Container(
+                            width: 36,
+                            height: 36,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color:
+                                  badgeBackgroundColor ??
+                                  customColors.badgeBackground,
+                            ),
+                            child: Text(
+                              avatarInitials!.toUpperCase(),
+                              style: GoogleFonts.plusJakartaSans(
+                                color: badgeTextColor ?? customColors.badgeText,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.5,
+                              ),
+                            ),
+                          )
+                        else
+                          const SizedBox(height: 36),
                       ],
+                    ),
+                    if (subtitle != null && subtitle!.isNotEmpty) ...[
+                      Text(
+                        subtitle!,
+                        style: GoogleFonts.plusJakartaSans(
+                          color: AppColors.badgeSubtitle,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w400,
+                          height: 1,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 2),
                     ],
-                  ),
-                  if (extraContent != null) ...[
-                    const SizedBox(height: 14),
-                    extraContent!,
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            title,
+                            style: GoogleFonts.plusJakartaSans(
+                              color: Colors.white,
+                              fontSize: 26,
+                              fontWeight: FontWeight.w800,
+                              height: 1.25,
+                            ),
+                            maxLines: titleMaxLines,
+                            overflow: titleMaxLines != null
+                                ? TextOverflow.ellipsis
+                                : null,
+                          ),
+                        ),
+                        if (action != null) ...[
+                          const SizedBox(width: 12),
+                          action!,
+                        ],
+                      ],
+                    ),
+                    if (extraContent != null) ...[
+                      const SizedBox(height: 14),
+                      extraContent!,
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-      ),
       ),
     );
   }

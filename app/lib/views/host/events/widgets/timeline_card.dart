@@ -15,6 +15,9 @@ class TimelineCard extends StatelessWidget {
   final double? latitude;
   final double? longitude;
   final List<EventActivityItem>? activities;
+  final VoidCallback? onAddActivity;
+  final ValueChanged<EventActivityItem>? onEditActivity;
+  final ValueChanged<EventActivityItem>? onDeleteActivity;
   final List<String> photoPaths;
   final VoidCallback? onUploadPhotos;
   final ValueChanged<int>? onRemovePhoto;
@@ -27,6 +30,9 @@ class TimelineCard extends StatelessWidget {
     this.latitude,
     this.longitude,
     this.activities,
+    this.onAddActivity,
+    this.onEditActivity,
+    this.onDeleteActivity,
     this.photoPaths = const [],
     this.onUploadPhotos,
     this.onRemovePhoto,
@@ -177,30 +183,74 @@ class TimelineCard extends StatelessWidget {
       case 0:
       default:
         // Timeline Tab View
+        final hasEditableActivities =
+            onAddActivity != null ||
+            onEditActivity != null ||
+            onDeleteActivity != null;
         final items = (activities != null && activities!.isNotEmpty)
             ? activities!
-            : const [
-                EventActivityItem(
-                  activity: 'Guest Arrival & Welcome',
-                  time: '7:00 PM',
-                ),
-                EventActivityItem(
-                  activity: 'Main Program & Dinner',
-                  time: '8:30 PM',
-                ),
-              ];
+            : (hasEditableActivities
+                  ? const <EventActivityItem>[]
+                  : const [
+                      EventActivityItem(
+                        activity: 'Guest Arrival & Welcome',
+                        time: '7:00 PM',
+                      ),
+                      EventActivityItem(
+                        activity: 'Main Program & Dinner',
+                        time: '8:30 PM',
+                      ),
+                    ]);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            for (int i = 0; i < items.length; i++) ...[
-              if (i > 0) const SizedBox(height: 16),
-              _buildActivityItem(
-                theme: theme,
-                customColors: customColors,
-                activity: items[i].activity,
-                time: items[i].time,
+            if (onAddActivity != null) ...[
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Event Timeline',
+                    style: GoogleFonts.poppins(
+                      color: theme.colorScheme.onSurface,
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: onAddActivity,
+                    icon: const Icon(Icons.add_rounded, size: 18),
+                    label: Text(
+                      'Add activity',
+                      style: GoogleFonts.poppins(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
               ),
+              const SizedBox(height: 10),
             ],
+            if (items.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Text(
+                  'No activities added yet. Tap "Add activity" to build your timeline.',
+                  style: GoogleFonts.poppins(
+                    color: customColors.textMuted,
+                    fontSize: 13,
+                  ),
+                ),
+              )
+            else
+              for (int i = 0; i < items.length; i++) ...[
+                if (i > 0) const SizedBox(height: 16),
+                _buildActivityItem(
+                  theme: theme,
+                  customColors: customColors,
+                  item: items[i],
+                ),
+              ],
           ],
         );
     }
@@ -209,9 +259,9 @@ class TimelineCard extends StatelessWidget {
   Widget _buildActivityItem({
     required ThemeData theme,
     required AppCustomColors customColors,
-    required String activity,
-    required String time,
+    required EventActivityItem item,
   }) {
+    final canMutate = item.id.isNotEmpty;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -227,29 +277,53 @@ class TimelineCard extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 12),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              activity,
-              style: GoogleFonts.poppins(
-                color: theme.colorScheme.onSurface,
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-                height: 1.2,
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                item.activity,
+                style: GoogleFonts.poppins(
+                  color: theme.colorScheme.onSurface,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  height: 1.2,
+                ),
               ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              time,
-              style: GoogleFonts.poppins(
-                color: customColors.textMuted,
-                fontSize: 13.5,
-                fontWeight: FontWeight.w400,
+              const SizedBox(height: 2),
+              Text(
+                item.time,
+                style: GoogleFonts.poppins(
+                  color: customColors.textMuted,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w400,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
+        if (canMutate && onEditActivity != null)
+          IconButton(
+            onPressed: () => onEditActivity!(item),
+            padding: const EdgeInsets.all(4),
+            constraints: const BoxConstraints(),
+            icon: Icon(
+              Icons.edit_outlined,
+              size: 18,
+              color: customColors.textMuted,
+            ),
+          ),
+        if (canMutate && onDeleteActivity != null)
+          IconButton(
+            onPressed: () => onDeleteActivity!(item),
+            padding: const EdgeInsets.all(4),
+            constraints: const BoxConstraints(),
+            icon: Icon(
+              Icons.delete_outline_rounded,
+              size: 18,
+              color: theme.colorScheme.error,
+            ),
+          ),
       ],
     );
   }

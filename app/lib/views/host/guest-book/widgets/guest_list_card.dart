@@ -36,6 +36,29 @@ class GuestItem {
     this.password = '',
   });
 
+  factory GuestItem.fromJson(
+    Map<String, dynamic> json, {
+    String? temporaryPassword,
+  }) {
+    final rawStatus = (json['status'] ?? 'pending').toString().toLowerCase();
+    final status = switch (rawStatus) {
+      'accepted' => GuestStatus.accepted,
+      'cancelled' => GuestStatus.cancelled,
+      _ => GuestStatus.pending,
+    };
+
+    return GuestItem(
+      id: (json['_id'] ?? json['id'] ?? '').toString(),
+      name: (json['name'] ?? '').toString(),
+      partySize: (json['partySize'] as num?)?.toInt() ?? 1,
+      status: status,
+      eventId: (json['eventId'] ?? '').toString(),
+      guestUserId: (json['guestUserId'] ?? '').toString(),
+      email: (json['email'] ?? '').toString(),
+      password: temporaryPassword ?? '',
+    );
+  }
+
   GuestItem copyWith({
     String? id,
     String? name,

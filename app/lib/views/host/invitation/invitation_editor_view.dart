@@ -114,8 +114,20 @@ class InvitationEditorView extends StatelessWidget {
                   const SizedBox(height: 20),
                   CustomButton(
                     text: 'Next',
-                    onPressed: () {
-                      Get.find<InvitationController>().saveToSelectedEvent();
+                    onPressed: () async {
+                      final error = await Get.find<InvitationController>()
+                          .saveToSelectedEvent();
+                      if (error != null) {
+                        Get.snackbar(
+                          'Save Failed',
+                          error,
+                          snackPosition: SnackPosition.BOTTOM,
+                          backgroundColor: theme.colorScheme.error,
+                          colorText: Colors.white,
+                          margin: const EdgeInsets.all(16),
+                        );
+                        return;
+                      }
                       Get.toNamed(AppEndpoints.invitationSend);
                     },
                   ),

@@ -24,6 +24,19 @@ class InvitationSendView extends StatefulWidget {
 class _InvitationSendViewState extends State<InvitationSendView> {
   final GlobalKey _cardKey = GlobalKey();
   String? _selectedGuestId;
+  bool _isQuickInviting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final invCtrl = Get.find<InvitationController>();
+      final event = _resolveLinkedEvent(invCtrl);
+      if (event != null && Get.isRegistered<GuestBookController>()) {
+        Get.find<GuestBookController>().loadForEvent(event.id);
+      }
+    });
+  }
 
   AppEvent? _resolveLinkedEvent(InvitationController invitationController) {
     if (!Get.isRegistered<EventController>()) return null;
@@ -121,23 +134,42 @@ class _InvitationSendViewState extends State<InvitationSendView> {
               const SizedBox(height: 20),
               CustomButton(
                 text: 'Create Guest Credentials',
-                onPressed: () {
+                isLoading: _isQuickInviting,
+                onPressed: () async {
                   final name = guestBook.nameController.text.trim();
                   if (name.isEmpty) return;
                   final party =
                       int.tryParse(guestBook.partySizeController.text.trim()) ??
                       1;
-                  final created = guestBook.inviteGuest(
-                    name: name,
-                    partySize: party,
-                    eventId: event?.id ?? '',
-                    email: guestBook.emailController.text.trim(),
-                  );
-                  guestBook.resetInviteForm(eventId: event?.id);
-                  Get.back();
-                  setState(() {
-                    _selectedGuestId = created.id;
-                  });
+                  setState(() => _isQuickInviting = true);
+                  try {
+                    final created = await guestBook.inviteGuest(
+                      name: name,
+                      partySize: party,
+                      eventId: event?.id ?? '',
+                      email: guestBook.emailController.text.trim(),
+                    );
+                    guestBook.resetInviteForm(eventId: event?.id);
+                    Get.back();
+                    if (mounted) {
+                      setState(() {
+                        _selectedGuestId = created.id;
+                      });
+                    }
+                  } catch (e) {
+                    Get.snackbar(
+                      'Invite Failed',
+                      e.toString(),
+                      snackPosition: SnackPosition.BOTTOM,
+                      backgroundColor: theme.colorScheme.error,
+                      colorText: Colors.white,
+                      margin: const EdgeInsets.all(16),
+                    );
+                  } finally {
+                    if (mounted) {
+                      setState(() => _isQuickInviting = false);
+                    }
+                  }
                 },
               ),
             ],

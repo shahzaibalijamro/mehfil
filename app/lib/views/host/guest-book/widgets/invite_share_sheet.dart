@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../constants/app_endpoints.dart';
 import '../../../../controllers/event_controller.dart';
+import '../../../../controllers/guest_book_controller.dart';
 import '../../../../controllers/invitation_controller.dart';
 import '../../../../models/event_invitation_design.dart';
 import '../../../../services/invite_share_service.dart';
@@ -40,6 +41,55 @@ class InviteShareSheet extends StatefulWidget {
 
 class _InviteShareSheetState extends State<InviteShareSheet> {
   final GlobalKey _cardKey = GlobalKey();
+  late GuestItem _guest;
+  bool _isResettingCredentials = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _guest = widget.guest;
+  }
+
+  Future<void> _resetCredentials(ThemeData theme) async {
+    if (_isResettingCredentials || !Get.isRegistered<GuestBookController>()) {
+      return;
+    }
+    setState(() => _isResettingCredentials = true);
+    try {
+      final updated = await Get.find<GuestBookController>()
+          .resetGuestCredentials(
+            eventId: widget.event?.id ?? _guest.eventId,
+            guestId: _guest.id,
+          );
+      if (!mounted) return;
+      if (updated != null) {
+        setState(() => _guest = updated);
+        Get.snackbar(
+          'Credentials Ready',
+          'A fresh temporary password has been generated.',
+          snackPosition: SnackPosition.BOTTOM,
+          backgroundColor: theme.colorScheme.primary,
+          colorText: Colors.white,
+          margin: const EdgeInsets.all(16),
+          duration: const Duration(seconds: 2),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      Get.snackbar(
+        'Reset Failed',
+        e.toString(),
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: theme.colorScheme.error,
+        colorText: Colors.white,
+        margin: const EdgeInsets.all(16),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isResettingCredentials = false);
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -64,7 +114,7 @@ class _InviteShareSheetState extends State<InviteShareSheet> {
     final message = InviteShareService.buildInviteMessage(
       event: event,
       design: design,
-      guest: widget.guest,
+      guest: _guest,
     );
 
     return Container(
@@ -112,7 +162,7 @@ class _InviteShareSheetState extends State<InviteShareSheet> {
                         ),
                       ),
                       Text(
-                        'For ${widget.guest.name} (Party of ${widget.guest.partySize})',
+                        'For ${_guest.name} (Party of ${_guest.partySize})',
                         style: GoogleFonts.poppins(
                           fontSize: 12.5,
                           color: customColors.textMuted,
@@ -143,8 +193,6 @@ class _InviteShareSheetState extends State<InviteShareSheet> {
               ],
             ),
             const SizedBox(height: 14),
-
-            // Card preview wrapped in RepaintBoundary for PNG sharing
             Center(
               child: SizedBox(
                 width: 210,
@@ -166,10 +214,7 @@ class _InviteShareSheetState extends State<InviteShareSheet> {
               ),
             ),
             const SizedBox(height: 16),
-
-            // Guest Sign-in Credentials
-            if (widget.guest.email.isNotEmpty &&
-                widget.guest.password.isNotEmpty) ...[
+            if (_guest.email.isNotEmpty && _guest.password.isNotEmpty) ...[
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(14),
@@ -196,7 +241,7 @@ class _InviteShareSheetState extends State<InviteShareSheet> {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            'Email: ${widget.guest.email}',
+                            'Email: ${_guest.email}',
                             style: GoogleFonts.poppins(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w500,
@@ -204,7 +249,7 @@ class _InviteShareSheetState extends State<InviteShareSheet> {
                             ),
                           ),
                           Text(
-                            'Password: ${widget.guest.password}',
+                            'Password: ${_guest.password}',
                             style: GoogleFonts.poppins(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w500,
@@ -217,7 +262,7 @@ class _InviteShareSheetState extends State<InviteShareSheet> {
                     IconButton(
                       tooltip: 'Copy credentials',
                       onPressed: () => InviteShareService.copyInviteMessage(
-                        'Email: ${widget.guest.email}\nPassword: ${widget.guest.password}',
+                        'Email: ${_guest.email}\nPassword: ${_guest.password}',
                         title: 'Credentials Copied',
                         subtitle: 'Guest login details copied to clipboard.',
                       ),
@@ -231,8 +276,60 @@ class _InviteShareSheetState extends State<InviteShareSheet> {
                 ),
               ),
               const SizedBox(height: 16),
+            ] else if (_guest.email.isNotEmpty) ...[
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: customColors.roleSwitchBackground,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: customColors.inputBorder),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Guest Email: ${_guest.email}',
+                      style: GoogleFonts.poppins(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: theme.colorScheme.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Passwords are stored securely and only shown once on creation.',
+                      style: GoogleFonts.poppins(
+                        fontSize: 11.5,
+                        color: customColors.textMuted,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextButton.icon(
+                      onPressed: _isResettingCredentials
+                          ? null
+                          : () => _resetCredentials(theme),
+                      style: TextButton.styleFrom(
+                        padding: EdgeInsets.zero,
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      icon: const Icon(Icons.key_rounded, size: 16),
+                      label: Text(
+                        _isResettingCredentials
+                            ? 'Generating...'
+                            : 'Reset & show new password',
+                        style: GoogleFonts.poppins(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
             ],
-
             CustomButton(
               text: 'Send on WhatsApp',
               backgroundColor: const Color(0xFF25D366),

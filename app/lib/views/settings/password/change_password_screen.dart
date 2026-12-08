@@ -27,6 +27,8 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   final TextEditingController _newController = TextEditingController();
   final TextEditingController _confirmController = TextEditingController();
 
+  bool _isSubmitting = false;
+
   @override
   void dispose() {
     _currentController.dispose();
@@ -46,8 +48,8 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
     if (value == null || value.isEmpty) {
       return 'This field is required';
     }
-    if (value.length < 8) {
-      return 'Use at least 8 characters';
+    if (value.length < 6) {
+      return 'Use at least 6 characters';
     }
     return null;
   }
@@ -62,17 +64,21 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
     return null;
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
     final theme = Theme.of(context);
+    setState(() => _isSubmitting = true);
 
     if (Get.isRegistered<AuthController>()) {
-      final error = Get.find<AuthController>().changePassword(
+      final error = await Get.find<AuthController>().changePassword(
         role: widget.role,
         currentPassword: _currentController.text,
         newPassword: _newController.text,
       );
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+
       if (error != null) {
         Get.snackbar(
           'Password Error',
@@ -85,6 +91,8 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
         );
         return;
       }
+    } else {
+      setState(() => _isSubmitting = false);
     }
 
     _currentController.clear();
@@ -183,6 +191,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                           const SizedBox(height: 26),
                           CustomButton(
                             text: 'Update Password',
+                            isLoading: _isSubmitting,
                             onPressed: _submit,
                           ),
                         ],

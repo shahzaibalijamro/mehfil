@@ -218,9 +218,12 @@ class InvitationController extends GetxController {
     );
   }
 
-  void saveToSelectedEvent() {
+  Future<String?> saveToSelectedEvent() async {
     final eventId = selectedEventId.value;
-    if (eventId == null || !Get.isRegistered<EventController>()) return;
-    Get.find<EventController>().setEventInvitationDesign(eventId, toDesign());
+    if (eventId == null || !Get.isRegistered<EventController>()) return null;
+    return Get.find<EventController>().setEventInvitationDesign(
+      eventId,
+      toDesign(),
+    );
   }
 }

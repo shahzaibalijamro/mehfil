@@ -25,6 +25,26 @@ class SeatingTable {
     List<String>? assignedGuestIds,
   }) : assignedGuestIds = assignedGuestIds ?? [];
 
+  factory SeatingTable.fromJson(Map<String, dynamic> json) {
+    final rawShape = (json['shape'] ?? 'round').toString().toLowerCase();
+    final shape = rawShape == 'rectangular'
+        ? TableShape.rectangular
+        : TableShape.round;
+
+    final rawAssigned = json['assignedGuestIds'];
+    final assignedIds = rawAssigned is List
+        ? rawAssigned.map((e) => e.toString()).toList()
+        : <String>[];
+
+    return SeatingTable(
+      id: (json['_id'] ?? json['id'] ?? '').toString(),
+      name: (json['name'] ?? '').toString(),
+      shape: shape,
+      seatCapacity: (json['seatCapacity'] as num?)?.toInt() ?? 8,
+      assignedGuestIds: assignedIds,
+    );
+  }
+
   SeatingTable copyWith({
     String? id,
     String? name,
