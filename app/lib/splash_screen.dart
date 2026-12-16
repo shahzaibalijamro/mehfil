@@ -1,14 +1,17 @@
+import 'dart:async';
+
 import 'package:app/constants/app_colors.dart';
 import 'package:app/constants/app_endpoints.dart';
+import 'package:app/constants/user_roles.dart';
+import 'package:app/controllers/auth_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 /// Splash screen displayed when the app starts.
-/// Shows a placeholder "Mehfil" title and a circular progress indicator.
-/// After a 3‑second delay it navigates to the welcome screen.
+/// Restores any persisted user session while displaying the brand animation.
 class SplashScreen extends StatefulWidget {
-  const SplashScreen({Key? key}) : super(key: key);
+  const SplashScreen({super.key});
 
   @override
   State<SplashScreen> createState() => _SplashScreenState();
@@ -18,13 +21,26 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    _navigateToNextScreen();
+    _bootstrap();
   }
 
-  Future<void> _navigateToNextScreen() async {
-    await Future.delayed(const Duration(seconds: 3));
-    // if (!mounted) return;
-    Get.offAllNamed(AppEndpoints.welcome);
+  Future<void> _bootstrap() async {
+    final authFuture = Get.isRegistered<AuthController>()
+        ? Get.find<AuthController>().restoreSession()
+        : Future<UserRole?>.value(null);
+
+    final results = await Future.wait<dynamic>([
+      Future<void>.delayed(const Duration(seconds: 2)),
+      authFuture,
+    ]);
+
+    if (!mounted) return;
+    final restoredRole = results[1] as UserRole?;
+    if (restoredRole != null) {
+      Get.offAllNamed(AppEndpoints.mainScreen, arguments: restoredRole);
+    } else {
+      Get.offAllNamed(AppEndpoints.welcome);
+    }
   }
 
   @override
@@ -37,7 +53,7 @@ class _SplashScreenState extends State<SplashScreen> {
             mainAxisSize: MainAxisSize.min,
             spacing: 6,
             children: [
-              SizedBox(height: 56),
+              const SizedBox(height: 56),
               Container(
                 decoration: BoxDecoration(
                   color: AppColors.yellow,
@@ -56,7 +72,7 @@ class _SplashScreenState extends State<SplashScreen> {
                   ),
                 ),
               ),
-              SizedBox(height: 12),
+              const SizedBox(height: 12),
               Text(
                 'Mehfil',
                 style: GoogleFonts.plusJakartaSans(

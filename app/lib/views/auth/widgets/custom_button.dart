@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 
 class CustomButton extends StatelessWidget {
   final String text;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
   final bool isOutlined;
+  final bool isLoading;
   final double height;
   final Color? backgroundColor;
   final Color? foregroundColor;
@@ -13,6 +14,7 @@ class CustomButton extends StatelessWidget {
     required this.text,
     required this.onPressed,
     this.isOutlined = false,
+    this.isLoading = false,
     this.height = 52,
     this.backgroundColor,
     this.foregroundColor,
@@ -29,10 +31,14 @@ class CustomButton extends StatelessWidget {
       width: double.infinity,
       height: height,
       child: ElevatedButton(
-        onPressed: onPressed,
+        onPressed: isLoading ? null : onPressed,
         style: ElevatedButton.styleFrom(
           backgroundColor: isOutlined ? Colors.transparent : primaryColor,
           foregroundColor: textColor,
+          disabledBackgroundColor: isOutlined
+              ? Colors.transparent
+              : primaryColor.withValues(alpha: 0.6),
+          disabledForegroundColor: textColor.withValues(alpha: 0.7),
           elevation: 0,
           shadowColor: Colors.transparent,
           shape: RoundedRectangleBorder(
@@ -42,14 +48,23 @@ class CustomButton extends StatelessWidget {
                 : BorderSide.none,
           ),
         ),
-        child: Text(
-          text,
-          style: theme.textTheme.labelLarge?.copyWith(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-            color: textColor,
-          ),
-        ),
+        child: isLoading
+            ? SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.4,
+                  color: textColor,
+                ),
+              )
+            : Text(
+                text,
+                style: theme.textTheme.labelLarge?.copyWith(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: textColor,
+                ),
+              ),
       ),
     );
   }

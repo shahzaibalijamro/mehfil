@@ -51,11 +51,8 @@ class _GuestEventDetailViewState extends State<GuestEventDetailView> {
                 subtitle: 'Hosted by ${event.hostName}',
                 title: event.title,
                 showBackButton: true,
-                extraContent: const CountdownTimerRow(
-                  days: '24',
-                  hours: '06',
-                  minutes: '41',
-                  seconds: '09',
+                extraContent: CountdownTimerRow(
+                  targetDate: event.eventDate,
                 ),
               ),
               Padding(
@@ -94,6 +91,16 @@ class _GuestEventDetailViewState extends State<GuestEventDetailView> {
                       value: event.venue,
                       icon: Icons.place_outlined,
                     ),
+                    if (event.assignedTableName != null &&
+                        event.assignedTableName!.isNotEmpty) ...[
+                      const SizedBox(height: 14),
+                      _ReadOnlyInfoTile(
+                        label: 'Your Seating Table',
+                        value:
+                            '${event.assignedTableName} · Party of ${event.partySize}',
+                        icon: Icons.table_restaurant_rounded,
+                      ),
+                    ],
                     const SizedBox(height: 22),
 
                     // Segmented Tabs: Timeline | Photos | Venue
@@ -108,7 +115,14 @@ class _GuestEventDetailViewState extends State<GuestEventDetailView> {
                     const SizedBox(height: 16),
 
                     // Tab Content Card
-                    TimelineCard(activeTab: _selectedTabIndex),
+                    TimelineCard(
+                      activeTab: _selectedTabIndex,
+                      venue: event.venue,
+                      latitude: event.latitude,
+                      longitude: event.longitude,
+                      activities: event.activities,
+                      photoPaths: event.photoPaths,
+                    ),
                     const SizedBox(height: 22),
 
                     // RSVP Status Selector
@@ -129,16 +143,19 @@ class _GuestEventDetailViewState extends State<GuestEventDetailView> {
                             isSelected:
                                 event.rsvpStatus == GuestRsvpStatus.going,
                             activeColor: theme.colorScheme.primary,
-                            onTap: () {
-                              controller.updateRsvp(
+                            onTap: () async {
+                              final err = await controller.updateRsvp(
                                 event.id,
                                 GuestRsvpStatus.going,
                               );
                               Get.snackbar(
-                                'RSVP Updated',
-                                'You marked yourself as Going to ${event.title}.',
+                                err != null ? 'RSVP Failed' : 'RSVP Updated',
+                                err ??
+                                    'You marked yourself as Going to ${event.title}.',
                                 snackPosition: SnackPosition.BOTTOM,
-                                backgroundColor: theme.colorScheme.primary,
+                                backgroundColor: err != null
+                                    ? theme.colorScheme.error
+                                    : theme.colorScheme.primary,
                                 colorText: Colors.white,
                                 margin: const EdgeInsets.all(16),
                                 duration: const Duration(seconds: 2),
@@ -153,16 +170,19 @@ class _GuestEventDetailViewState extends State<GuestEventDetailView> {
                             isSelected:
                                 event.rsvpStatus == GuestRsvpStatus.declined,
                             activeColor: customColors.textMuted,
-                            onTap: () {
-                              controller.updateRsvp(
+                            onTap: () async {
+                              final err = await controller.updateRsvp(
                                 event.id,
                                 GuestRsvpStatus.declined,
                               );
                               Get.snackbar(
-                                'RSVP Updated',
-                                'You declined the ${event.title} invitation.',
+                                err != null ? 'RSVP Failed' : 'RSVP Updated',
+                                err ??
+                                    'You declined the ${event.title} invitation.',
                                 snackPosition: SnackPosition.BOTTOM,
-                                backgroundColor: theme.colorScheme.secondary,
+                                backgroundColor: err != null
+                                    ? theme.colorScheme.error
+                                    : theme.colorScheme.secondary,
                                 colorText: Colors.white,
                                 margin: const EdgeInsets.all(16),
                                 duration: const Duration(seconds: 2),

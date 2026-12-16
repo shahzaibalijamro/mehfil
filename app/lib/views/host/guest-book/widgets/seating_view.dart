@@ -117,10 +117,8 @@ class SeatingView extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               ElevatedButton(
-                onPressed: () => SeatingSheets.showBatchSetupSheet(
-                  context,
-                  controller,
-                ),
+                onPressed: () =>
+                    SeatingSheets.showBatchSetupSheet(context, controller),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: theme.colorScheme.primary,
                   foregroundColor: Colors.white,
@@ -159,10 +157,8 @@ class SeatingView extends StatelessWidget {
               ),
             ),
             TextButton.icon(
-              onPressed: () => SeatingSheets.showAddOrEditTableSheet(
-                context,
-                controller,
-              ),
+              onPressed: () =>
+                  SeatingSheets.showAddOrEditTableSheet(context, controller),
               icon: const Icon(Icons.add_rounded, size: 16),
               label: Text(
                 'Add Table',
@@ -243,7 +239,7 @@ class SeatingView extends StatelessWidget {
             physics: const NeverScrollableScrollPhysics(),
             padding: EdgeInsets.zero,
             itemCount: tables.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 14),
+            separatorBuilder: (_, _) => const SizedBox(height: 14),
             itemBuilder: (context, index) {
               final table = tables[index];
               final occupied = controller.getTableOccupiedSeats(table);
@@ -258,13 +254,18 @@ class SeatingView extends StatelessWidget {
                   controller,
                   table,
                 ),
-                onUnassignGuest: (guest) {
-                  controller.unassignGuestFromTable(table.id, guest.id);
+                onUnassignGuest: (guest) async {
+                  final error = await controller.unassignGuestFromTable(
+                    table.id,
+                    guest.id,
+                  );
                   Get.snackbar(
-                    'Guest Unseated',
-                    '${guest.name} removed from ${table.name}',
+                    error != null ? 'Unseat Failed' : 'Guest Unseated',
+                    error ?? '${guest.name} removed from ${table.name}',
                     snackPosition: SnackPosition.BOTTOM,
-                    backgroundColor: theme.colorScheme.primary,
+                    backgroundColor: error != null
+                        ? theme.colorScheme.error
+                        : theme.colorScheme.primary,
                     colorText: Colors.white,
                     margin: const EdgeInsets.all(16),
                     duration: const Duration(seconds: 2),

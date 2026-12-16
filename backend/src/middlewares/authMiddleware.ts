@@ -1,13 +1,12 @@
 import { Request, Response, NextFunction } from "express";
 import { verifyAccessToken } from "../utils/token";
-import { User } from "../models/User";
+import { User, IUser, UserRole } from "../models/User";
 import { sendResponse } from "../utils/apiResponse";
 
-// Extend Express Request to include user
 declare global {
   namespace Express {
     interface Request {
-      user?: InstanceType<typeof User>;
+      user?: IUser;
     }
   }
 }
@@ -36,7 +35,23 @@ export const authenticate = async (
 
     req.user = user;
     next();
-  } catch (error) {
+  } catch {
     sendResponse(res, 401, "Invalid or expired access token");
   }
+};
+
+export const authorize = (...allowedRoles: UserRole[]) => {
+  return (req: Request, res: Response, next: NextFunction): void => {
+    if (!req.user) {
+      sendResponse(res, 401, "Authentication required");
+      return;
+    }
+
+    if (!allowedRoles.includes(req.user.role)) {
+      sendResponse(res, 403, "You do not have permission to perform this action");
+      return;
+    }
+
+    next();
+  };
 };

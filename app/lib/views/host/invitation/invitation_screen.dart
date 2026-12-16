@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../constants/app_endpoints.dart';
+import '../../../controllers/event_controller.dart';
 import '../../../controllers/invitation_controller.dart';
 import '../../../theme/app_theme.dart';
 import '../widgets/host_header.dart';
@@ -35,6 +36,83 @@ class HostInvitationScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (Get.isRegistered<EventController>())
+                    Obx(() {
+                      final eventCtrl = Get.find<EventController>();
+                      final events = eventCtrl.events;
+                      if (events.isEmpty) return const SizedBox.shrink();
+
+                      final currentId = controller.selectedEventId.value;
+                      final selectedEvent =
+                          (currentId != null
+                              ? eventCtrl.getById(currentId)
+                              : null) ??
+                          events.first;
+
+                      if (controller.selectedEventId.value != selectedEvent.id) {
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          controller.bindToEvent(selectedEvent);
+                        });
+                      }
+
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 18),
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: customColors.cardBackground,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: customColors.inputBorder),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.event_available_rounded,
+                                size: 20,
+                                color: theme.colorScheme.primary,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: DropdownButtonHideUnderline(
+                                  child: DropdownButton<String>(
+                                    value: selectedEvent.id,
+                                    isExpanded: true,
+                                    dropdownColor: customColors.cardBackground,
+                                    style: GoogleFonts.poppins(
+                                      color: theme.colorScheme.onSurface,
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                    items: events.map((event) {
+                                      return DropdownMenuItem<String>(
+                                        value: event.id,
+                                        child: Text(
+                                          '${event.title} · ${event.formattedShortDate}',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      );
+                                    }).toList(),
+                                    onChanged: (id) {
+                                      if (id == null) return;
+                                      final chosen = eventCtrl.getById(id);
+                                      if (chosen != null) {
+                                        controller.bindToEvent(chosen);
+                                      }
+                                    },
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }),
+
                   // Category chips
                   Obx(
                     () => SingleChildScrollView(
@@ -93,7 +171,14 @@ class HostInvitationScreen extends StatelessWidget {
                         final d = controller.defaults[t.category]!;
                         return GestureDetector(
                           onTap: () {
-                            controller.selectTemplate(t);
+                            final selectedEvent =
+                                Get.isRegistered<EventController>() &&
+                                        controller.selectedEventId.value != null
+                                    ? Get.find<EventController>().getById(
+                                        controller.selectedEventId.value!,
+                                      )
+                                    : null;
+                            controller.selectTemplateForEvent(t, selectedEvent);
                             Get.toNamed(AppEndpoints.invitationPreview);
                           },
                           child: Column(
